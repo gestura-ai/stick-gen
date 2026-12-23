@@ -10,7 +10,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from src.model.physics_layer import DifferentiablePhysicsLoss
+from src.model.physics_layer import BRAX_AVAILABLE, DifferentiablePhysicsLoss
 
 
 class TestBraxPhysics(unittest.TestCase):
@@ -57,6 +57,28 @@ class TestBraxPhysics(unittest.TestCase):
         physics = torch.randn(5, 1, 6)
         loss = layer(motion, physics)
         self.assertEqual(loss.item(), 0.0)
+
+    @unittest.skipUnless(BRAX_AVAILABLE, "Brax/JAX not installed")
+    def test_environment_steps(self):
+        """The stick figure starts upright, falls under gravity and stays finite"""
+        import jax
+        import jax.numpy as jnp
+
+        from src.physics.brax_env import StickFigureEnv
+
+        env = StickFigureEnv()
+        self.assertEqual(env.action_size, 4)
+
+        state = jax.jit(env.reset)(jax.random.PRNGKey(0))
+        # 5 bodies x (3 position + 4 rotation + 3 velocity + 3 angular velocity)
+        self.assertEqual(state.obs.shape, (65,))
+        start_height = float(state.pipeline_state.x.pos[0, 2])
+
+        step = jax.jit(env.step)
+        for _ in range(10):
+            state = step(state, jnp.zeros(env.action_size))
+        self.assertTrue(bool(jnp.isfinite(state.obs).all()))
+        self.assertLess(float(state.pipeline_state.x.pos[0, 2]), start_height)
 
 
 if __name__ == "__main__":

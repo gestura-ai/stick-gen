@@ -33,7 +33,7 @@ def test_physics_decoder_heads():
     # Test forward pass
     batch_size = 4
     seq_len = 250
-    motion = torch.randn(seq_len, batch_size, 20)
+    motion = torch.randn(seq_len, batch_size, 48)  # 12 segments x 4, the default
     text_embedding = torch.randn(batch_size, 1024)
 
     outputs = model(motion, text_embedding, return_all_outputs=True)
