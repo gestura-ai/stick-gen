@@ -76,9 +76,7 @@ class MotionExporter:
 
         seq_len, dim = motion_np.shape
         if dim not in (20, 48):
-            raise ValueError(
-                f"MotionExporter only supports D in {20, 48}, got D={dim}"
-            )
+            raise ValueError(f"MotionExporter only supports D in {20, 48}, got D={dim}")
 
         duration = seq_len / self.fps
 

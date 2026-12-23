@@ -144,16 +144,16 @@ class TestLoRAConfig:
 
 class TestDomainConfig:
     """Tests for DomainConfig dataclass."""
-    
+
     def test_default_domain_config(self):
         """Test default domain configuration."""
         domain = DomainConfig()
-        
+
         assert domain.name == "general"
         assert domain.expected_smoothness == 0.7
         assert domain.temporal_weight == 0.1
         assert domain.physics_weight == 0.2
-    
+
     def test_custom_domain_config(self):
         """Test custom domain configuration."""
         domain = DomainConfig(
@@ -161,7 +161,7 @@ class TestDomainConfig:
             expected_velocity_range=(0.1, 0.5),
             emphasized_actions=["jump", "spin"],
         )
-        
+
         assert domain.name == "custom"
         assert domain.expected_velocity_range == (0.1, 0.5)
         assert "jump" in domain.emphasized_actions
@@ -169,21 +169,21 @@ class TestDomainConfig:
 
 class TestDomainFinetuner:
     """Tests for DomainFinetuner class."""
-    
+
     def test_device_setup_cpu(self):
         """Test CPU device setup."""
         config = FinetuneConfig()
-        
+
         # Create finetuner with non-existent checkpoint (will use random init)
         finetuner = DomainFinetuner(
             config=config,
             base_checkpoint="nonexistent.pt",
             device="cpu",
         )
-        
+
         assert finetuner.device == torch.device("cpu")
         assert finetuner.model is not None
-    
+
     def test_lora_injection(self):
         """Test LoRA adapter injection with default 'both' phase."""
         config = FinetuneConfig()
@@ -232,18 +232,18 @@ class TestDomainFinetuner:
         lora_params = list(finetuner.optimizer.param_groups[0]["params"])
         assert len(lora_params) > 0
         # All trainable params should be from diffusion UNet
-    
+
     def test_compute_domain_loss(self):
         """Test domain-aware loss computation."""
         config = FinetuneConfig()
         config.enable_diffusion = False
-        
+
         finetuner = DomainFinetuner(
             config=config,
             base_checkpoint="nonexistent.pt",
             device="cpu",
         )
-        
+
         # Create dummy outputs and targets
         seq_len, batch_size, dim = 50, 2, 48
         outputs = {
@@ -254,15 +254,14 @@ class TestDomainFinetuner:
         targets = torch.randn(seq_len, batch_size, dim)
         actions = torch.randint(0, 64, (seq_len, batch_size))
         physics = torch.randn(seq_len, batch_size, 6)
-        
+
         loss, components = finetuner.compute_domain_loss(
             outputs, targets, actions, physics
         )
-        
+
         assert loss.ndim == 0  # Scalar
         assert "pose" in components
         assert "temporal" in components
         assert "action" in components
         assert "physics" in components
         assert "total" in components
-

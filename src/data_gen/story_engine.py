@@ -145,9 +145,9 @@ SPEECH_ANIMATION_CONFIG = {
 # Weighted actor type selection for variety
 # Weights control how often each actor type appears in generated scenes
 ACTOR_TYPE_WEIGHTS = {
-    ActorType.HUMAN: 0.50,   # 50% humans (most common)
-    ActorType.ROBOT: 0.20,   # 20% robots
-    ActorType.ALIEN: 0.20,   # 20% aliens
+    ActorType.HUMAN: 0.50,  # 50% humans (most common)
+    ActorType.ROBOT: 0.20,  # 20% robots
+    ActorType.ALIEN: 0.20,  # 20% aliens
     ActorType.ANIMAL: 0.10,  # 10% animals
 }
 
@@ -245,27 +245,73 @@ class StoryGenerator:
         # Expanded theme list with 40+ environment types
         themes = [
             # Terrestrial outdoor
-            "nature", "forest", "desert", "beach", "mountain", "arctic",
-            "jungle", "swamp", "cave", "volcano",
+            "nature",
+            "forest",
+            "desert",
+            "beach",
+            "mountain",
+            "arctic",
+            "jungle",
+            "swamp",
+            "cave",
+            "volcano",
             # Urban
-            "city", "rooftop", "alley", "subway", "mall",
+            "city",
+            "rooftop",
+            "alley",
+            "subway",
+            "mall",
             # Indoor
-            "office", "gym", "museum", "restaurant", "theater", "library",
-            "hospital", "factory", "warehouse", "classroom",
+            "office",
+            "gym",
+            "museum",
+            "restaurant",
+            "theater",
+            "library",
+            "hospital",
+            "factory",
+            "warehouse",
+            "classroom",
             # Aquatic
-            "underwater", "ocean_surface", "river", "pool",
+            "underwater",
+            "ocean_surface",
+            "river",
+            "pool",
             # Space/Sci-Fi
-            "space", "moon", "mars", "spaceship", "space_station", "alien_planet",
+            "space",
+            "moon",
+            "mars",
+            "spaceship",
+            "space_station",
+            "alien_planet",
             # Fantasy
-            "castle", "dungeon", "enchanted_forest", "cloud_realm", "lava_realm", "ice_realm",
+            "castle",
+            "dungeon",
+            "enchanted_forest",
+            "cloud_realm",
+            "lava_realm",
+            "ice_realm",
             # Sports
-            "sports_baseball", "sports_soccer", "sports_basketball", "stadium", "rink", "track",
+            "sports_baseball",
+            "sports_soccer",
+            "sports_basketball",
+            "stadium",
+            "rink",
+            "track",
             # Social
-            "concert", "party", "wedding", "market", "festival", "parade",
+            "concert",
+            "party",
+            "wedding",
+            "market",
+            "festival",
+            "parade",
             # Weather variations
-            "rainy_city", "snowy_mountain", "stormy_beach",
+            "rainy_city",
+            "snowy_mountain",
+            "stormy_beach",
             # Narrative
-            "narrative", "tech",
+            "narrative",
+            "tech",
         ]
         theme = random.choice(themes)
         return self._generate_scene_for_theme(theme)
@@ -293,15 +339,22 @@ class StoryGenerator:
     def _detect_theme(self, prompt: str) -> str:
         """Detect theme from prompt with expanded environment detection"""
         # Sports themes
-        if any(word in prompt for word in ["baseball", "world series", "playoff", "batting", "pitching"]):
+        if any(
+            word in prompt
+            for word in ["baseball", "world series", "playoff", "batting", "pitching"]
+        ):
             return "sports_baseball"
         elif any(word in prompt for word in ["soccer", "football match", "goal kick"]):
             return "sports_soccer"
         elif any(word in prompt for word in ["basketball", "dunk", "hoop", "court"]):
             return "sports_basketball"
-        elif any(word in prompt for word in ["ice rink", "hockey", "skating", "ice skating"]):
+        elif any(
+            word in prompt for word in ["ice rink", "hockey", "skating", "ice skating"]
+        ):
             return "rink"
-        elif any(word in prompt for word in ["track", "running race", "sprint", "marathon"]):
+        elif any(
+            word in prompt for word in ["track", "running race", "sprint", "marathon"]
+        ):
             return "track"
         elif any(word in prompt for word in ["stadium", "arena", "sports venue"]):
             return "stadium"
@@ -311,17 +364,23 @@ class StoryGenerator:
             return "moon"
         elif any(word in prompt for word in ["mars", "martian", "red planet"]):
             return "mars"
-        elif any(word in prompt for word in ["spaceship", "spacecraft", "rocket interior"]):
+        elif any(
+            word in prompt for word in ["spaceship", "spacecraft", "rocket interior"]
+        ):
             return "spaceship"
         elif any(word in prompt for word in ["space station", "orbital"]):
             return "space_station"
         elif any(word in prompt for word in ["alien planet", "exoplanet"]):
             return "alien_planet"
-        elif any(word in prompt for word in ["space", "alien", "planet", "astronaut", "ufo"]):
+        elif any(
+            word in prompt for word in ["space", "alien", "planet", "astronaut", "ufo"]
+        ):
             return "space"
 
         # Aquatic themes
-        elif any(word in prompt for word in ["underwater", "diving", "scuba", "ocean floor"]):
+        elif any(
+            word in prompt for word in ["underwater", "diving", "scuba", "ocean floor"]
+        ):
             return "underwater"
         elif any(word in prompt for word in ["ocean", "sea surface", "boat", "ship"]):
             return "ocean_surface"
@@ -387,7 +446,9 @@ class StoryGenerator:
             return "museum"
         elif any(word in prompt for word in ["restaurant", "dining", "cafe"]):
             return "restaurant"
-        elif any(word in prompt for word in ["theater", "theatre", "stage", "performance"]):
+        elif any(
+            word in prompt for word in ["theater", "theatre", "stage", "performance"]
+        ):
             return "theater"
         elif any(word in prompt for word in ["library", "books", "reading"]):
             return "library"
@@ -417,23 +478,39 @@ class StoryGenerator:
         # Weather combinations
         elif any(word in prompt for word in ["rainy", "rain"]) and "city" in prompt:
             return "rainy_city"
-        elif any(word in prompt for word in ["snowy", "blizzard"]) and any(word in prompt for word in ["mountain", "peak"]):
+        elif any(word in prompt for word in ["snowy", "blizzard"]) and any(
+            word in prompt for word in ["mountain", "peak"]
+        ):
             return "snowy_mountain"
-        elif any(word in prompt for word in ["storm", "stormy"]) and any(word in prompt for word in ["beach", "coast"]):
+        elif any(word in prompt for word in ["storm", "stormy"]) and any(
+            word in prompt for word in ["beach", "coast"]
+        ):
             return "stormy_beach"
 
         # Tech and narrative
         elif any(word in prompt for word in ["tech", "laptop", "computer", "coding"]):
             return "tech"
-        elif any(word in prompt for word in ["meet", "eat", "talk", "explore", "story"]):
+        elif any(
+            word in prompt for word in ["meet", "eat", "talk", "explore", "story"]
+        ):
             return "narrative"
 
         # Default: random from common themes
         else:
-            return random.choice([
-                "nature", "city", "forest", "beach", "office", "party",
-                "space", "castle", "gym", "restaurant"
-            ])
+            return random.choice(
+                [
+                    "nature",
+                    "city",
+                    "forest",
+                    "beach",
+                    "office",
+                    "party",
+                    "space",
+                    "castle",
+                    "gym",
+                    "restaurant",
+                ]
+            )
 
     def _detect_actor_count(self, prompt: str, theme: str) -> int:
         """Detect number of actors from prompt"""
@@ -619,50 +696,110 @@ class StoryGenerator:
         objects = []
 
         # Get environment type and weather from theme
-        environment_type = self.THEME_TO_ENVIRONMENT.get(theme, EnvironmentType.EARTH_NORMAL)
+        environment_type = self.THEME_TO_ENVIRONMENT.get(
+            theme, EnvironmentType.EARTH_NORMAL
+        )
         weather_type = self.THEME_TO_WEATHER.get(theme, None)
 
         # Generate scene based on theme - route to appropriate generator
         if theme == "sports_baseball":
-            actors, objects, description = self._generate_baseball_scene(num_actors, duration)
+            actors, objects, description = self._generate_baseball_scene(
+                num_actors, duration
+            )
         elif theme == "sports_soccer":
-            actors, objects, description = self._generate_soccer_scene(num_actors, duration)
+            actors, objects, description = self._generate_soccer_scene(
+                num_actors, duration
+            )
         elif theme == "sports_basketball":
-            actors, objects, description = self._generate_basketball_scene(num_actors, duration)
+            actors, objects, description = self._generate_basketball_scene(
+                num_actors, duration
+            )
         elif theme in ("stadium", "rink", "track"):
-            actors, objects, description = self._generate_sports_venue_scene(num_actors, duration, theme)
+            actors, objects, description = self._generate_sports_venue_scene(
+                num_actors, duration, theme
+            )
         elif theme == "space":
-            actors, objects, description = self._generate_space_scene(num_actors, duration, narrative_beats)
+            actors, objects, description = self._generate_space_scene(
+                num_actors, duration, narrative_beats
+            )
         elif theme in ("moon", "mars", "spaceship", "space_station", "alien_planet"):
-            actors, objects, description = self._generate_scifi_scene(num_actors, duration, theme)
+            actors, objects, description = self._generate_scifi_scene(
+                num_actors, duration, theme
+            )
         elif theme == "underwater":
-            actors, objects, description = self._generate_underwater_scene(num_actors, duration)
+            actors, objects, description = self._generate_underwater_scene(
+                num_actors, duration
+            )
         elif theme in ("ocean_surface", "river", "pool"):
-            actors, objects, description = self._generate_aquatic_scene(num_actors, duration, theme)
-        elif theme in ("castle", "dungeon", "enchanted_forest", "cloud_realm", "lava_realm", "ice_realm"):
-            actors, objects, description = self._generate_fantasy_scene(num_actors, duration, theme)
+            actors, objects, description = self._generate_aquatic_scene(
+                num_actors, duration, theme
+            )
+        elif theme in (
+            "castle",
+            "dungeon",
+            "enchanted_forest",
+            "cloud_realm",
+            "lava_realm",
+            "ice_realm",
+        ):
+            actors, objects, description = self._generate_fantasy_scene(
+                num_actors, duration, theme
+            )
         elif theme in ("forest", "jungle", "swamp", "cave", "volcano"):
-            actors, objects, description = self._generate_wilderness_scene(num_actors, duration, theme)
+            actors, objects, description = self._generate_wilderness_scene(
+                num_actors, duration, theme
+            )
         elif theme in ("desert", "beach", "mountain", "arctic"):
-            actors, objects, description = self._generate_terrain_scene(num_actors, duration, theme)
-        elif theme in ("office", "gym", "museum", "restaurant", "theater", "library", "hospital", "factory", "warehouse", "classroom"):
-            actors, objects, description = self._generate_indoor_scene(num_actors, duration, theme)
+            actors, objects, description = self._generate_terrain_scene(
+                num_actors, duration, theme
+            )
+        elif theme in (
+            "office",
+            "gym",
+            "museum",
+            "restaurant",
+            "theater",
+            "library",
+            "hospital",
+            "factory",
+            "warehouse",
+            "classroom",
+        ):
+            actors, objects, description = self._generate_indoor_scene(
+                num_actors, duration, theme
+            )
         elif theme in ("rooftop", "alley", "subway", "mall"):
-            actors, objects, description = self._generate_urban_scene(num_actors, duration, theme)
+            actors, objects, description = self._generate_urban_scene(
+                num_actors, duration, theme
+            )
         elif theme in ("concert", "party", "wedding", "market", "festival", "parade"):
-            actors, objects, description = self._generate_social_scene(num_actors, duration, theme)
+            actors, objects, description = self._generate_social_scene(
+                num_actors, duration, theme
+            )
         elif theme in ("rainy_city", "snowy_mountain", "stormy_beach"):
-            actors, objects, description = self._generate_weather_scene(num_actors, duration, theme)
+            actors, objects, description = self._generate_weather_scene(
+                num_actors, duration, theme
+            )
         elif theme == "narrative":
-            actors, objects, description = self._generate_narrative_scene(num_actors, duration, narrative_beats)
+            actors, objects, description = self._generate_narrative_scene(
+                num_actors, duration, narrative_beats
+            )
         elif theme == "nature":
-            actors, objects, description = self._generate_nature_scene(num_actors, duration)
+            actors, objects, description = self._generate_nature_scene(
+                num_actors, duration
+            )
         elif theme == "city":
-            actors, objects, description = self._generate_city_scene(num_actors, duration)
+            actors, objects, description = self._generate_city_scene(
+                num_actors, duration
+            )
         elif theme == "tech":
-            actors, objects, description = self._generate_tech_scene(num_actors, duration)
+            actors, objects, description = self._generate_tech_scene(
+                num_actors, duration
+            )
         else:
-            actors, objects, description = self._generate_generic_scene(num_actors, duration)
+            actors, objects, description = self._generate_generic_scene(
+                num_actors, duration
+            )
 
         if description_override:
             description = description_override
@@ -996,12 +1133,14 @@ class StoryGenerator:
         team_size = num_actors // 2
 
         # Soccer scenes favor humans and robots
-        actor_type = random_actor_type(weights={
-            ActorType.HUMAN: 0.60,
-            ActorType.ROBOT: 0.30,
-            ActorType.ALIEN: 0.08,
-            ActorType.ANIMAL: 0.02,
-        })
+        actor_type = random_actor_type(
+            weights={
+                ActorType.HUMAN: 0.60,
+                ActorType.ROBOT: 0.30,
+                ActorType.ALIEN: 0.08,
+                ActorType.ANIMAL: 0.02,
+            }
+        )
 
         for i in range(team_size):
             actors.append(
@@ -1096,12 +1235,14 @@ class StoryGenerator:
 
         colors = ["black", "red", "blue", "gray"]
         # City scenes favor humans and robots
-        actor_type = random_actor_type(weights={
-            ActorType.HUMAN: 0.50,
-            ActorType.ROBOT: 0.35,
-            ActorType.ALIEN: 0.10,
-            ActorType.ANIMAL: 0.05,
-        })
+        actor_type = random_actor_type(
+            weights={
+                ActorType.HUMAN: 0.50,
+                ActorType.ROBOT: 0.35,
+                ActorType.ALIEN: 0.10,
+                ActorType.ANIMAL: 0.05,
+            }
+        )
 
         for i in range(num_actors):
             action = random.choice(
@@ -1138,12 +1279,14 @@ class StoryGenerator:
             )
 
         # Tech scenes favor humans and robots
-        actor_type = random_actor_type(weights={
-            ActorType.HUMAN: 0.45,
-            ActorType.ROBOT: 0.40,
-            ActorType.ALIEN: 0.10,
-            ActorType.ANIMAL: 0.05,
-        })
+        actor_type = random_actor_type(
+            weights={
+                ActorType.HUMAN: 0.45,
+                ActorType.ROBOT: 0.40,
+                ActorType.ALIEN: 0.10,
+                ActorType.ANIMAL: 0.05,
+            }
+        )
 
         for i in range(num_actors):
             actors.append(
@@ -1189,7 +1332,6 @@ class StoryGenerator:
         description = f"A scene with {num_actors} {actor_label}"
         return actors, objects, description
 
-
     # ==================== NEW SCENE GENERATORS ====================
 
     def _generate_basketball_scene(self, num_actors: int, duration: float):
@@ -1230,7 +1372,9 @@ class StoryGenerator:
         description = f"A basketball game with {num_actors} {actor_label}"
         return actors, objects, description
 
-    def _generate_sports_venue_scene(self, num_actors: int, duration: float, venue_type: str):
+    def _generate_sports_venue_scene(
+        self, num_actors: int, duration: float, venue_type: str
+    ):
         """Generate sports venue scene (stadium, rink, track)"""
         actors = []
         objects = []
@@ -1275,9 +1419,7 @@ class StoryGenerator:
             ActorType.ALIEN: 0.3,
         }
         actor_type = random.choices(
-            list(actor_weights.keys()),
-            weights=list(actor_weights.values()),
-            k=1
+            list(actor_weights.keys()), weights=list(actor_weights.values()), k=1
         )[0]
 
         if scifi_type == "moon":
@@ -1324,9 +1466,7 @@ class StoryGenerator:
             ActorType.ROBOT: 0.1,
         }
         actor_type = random.choices(
-            list(actor_weights.keys()),
-            weights=list(actor_weights.values()),
-            k=1
+            list(actor_weights.keys()), weights=list(actor_weights.values()), k=1
         )[0]
 
         # Swimming-like actions
@@ -1349,7 +1489,9 @@ class StoryGenerator:
         description = f"Underwater scene with {num_actors} {actor_label} swimming"
         return actors, objects, description
 
-    def _generate_aquatic_scene(self, num_actors: int, duration: float, aquatic_type: str):
+    def _generate_aquatic_scene(
+        self, num_actors: int, duration: float, aquatic_type: str
+    ):
         """Generate aquatic scene (ocean_surface, river, pool)"""
         actors = []
         objects = []
@@ -1385,7 +1527,9 @@ class StoryGenerator:
         description = f"{description_prefix} {num_actors} {actor_label}"
         return actors, objects, description
 
-    def _generate_fantasy_scene(self, num_actors: int, duration: float, fantasy_type: str):
+    def _generate_fantasy_scene(
+        self, num_actors: int, duration: float, fantasy_type: str
+    ):
         """Generate fantasy scene (castle, dungeon, enchanted_forest, cloud_realm, lava_realm, ice_realm)"""
         actors = []
         objects = []
@@ -1398,9 +1542,7 @@ class StoryGenerator:
             ActorType.ANIMAL: 0.2,
         }
         actor_type = random.choices(
-            list(actor_weights.keys()),
-            weights=list(actor_weights.values()),
-            k=1
+            list(actor_weights.keys()), weights=list(actor_weights.values()), k=1
         )[0]
 
         if fantasy_type == "castle":
@@ -1444,7 +1586,9 @@ class StoryGenerator:
         description = f"{description_prefix} {num_actors} {actor_label} on a quest"
         return actors, objects, description
 
-    def _generate_wilderness_scene(self, num_actors: int, duration: float, wilderness_type: str):
+    def _generate_wilderness_scene(
+        self, num_actors: int, duration: float, wilderness_type: str
+    ):
         """Generate wilderness scene (forest, jungle, swamp, cave, volcano)"""
         actors = []
         objects = []
@@ -1456,9 +1600,7 @@ class StoryGenerator:
             ActorType.ALIEN: 0.1,
         }
         actor_type = random.choices(
-            list(actor_weights.keys()),
-            weights=list(actor_weights.values()),
-            k=1
+            list(actor_weights.keys()), weights=list(actor_weights.values()), k=1
         )[0]
 
         if wilderness_type == "forest":
@@ -1498,7 +1640,9 @@ class StoryGenerator:
         description = f"{description_prefix} {num_actors} {actor_label} exploring"
         return actors, objects, description
 
-    def _generate_terrain_scene(self, num_actors: int, duration: float, terrain_type: str):
+    def _generate_terrain_scene(
+        self, num_actors: int, duration: float, terrain_type: str
+    ):
         """Generate terrain scene (desert, beach, mountain, arctic)"""
         actors = []
         objects = []
@@ -1538,7 +1682,9 @@ class StoryGenerator:
         description = f"{description_prefix} {num_actors} {actor_label} traveling"
         return actors, objects, description
 
-    def _generate_indoor_scene(self, num_actors: int, duration: float, indoor_type: str):
+    def _generate_indoor_scene(
+        self, num_actors: int, duration: float, indoor_type: str
+    ):
         """Generate indoor scene (office, gym, museum, restaurant, theater, library, hospital, factory, warehouse, classroom)"""
         actors = []
         objects = []
@@ -1547,7 +1693,12 @@ class StoryGenerator:
 
         indoor_configs = {
             "office": {
-                "actions": [ActionType.WALK, ActionType.TYPING, ActionType.TALK, ActionType.SIT],
+                "actions": [
+                    ActionType.WALK,
+                    ActionType.TYPING,
+                    ActionType.TALK,
+                    ActionType.SIT,
+                ],
                 "prefix": "In a busy office,",
                 "colors": ["gray", "blue", "white", "black"],
             },
@@ -1656,7 +1807,9 @@ class StoryGenerator:
         description = f"{description_prefix} {num_actors} {actor_label}"
         return actors, objects, description
 
-    def _generate_social_scene(self, num_actors: int, duration: float, social_type: str):
+    def _generate_social_scene(
+        self, num_actors: int, duration: float, social_type: str
+    ):
         """Generate social scene (concert, party, wedding, market, festival, parade)"""
         actors = []
         objects = []
@@ -1665,7 +1818,12 @@ class StoryGenerator:
 
         social_configs = {
             "concert": {
-                "actions": [ActionType.DANCE, ActionType.JUMP, ActionType.CLAP, ActionType.WAVE],
+                "actions": [
+                    ActionType.DANCE,
+                    ActionType.JUMP,
+                    ActionType.CLAP,
+                    ActionType.WAVE,
+                ],
                 "prefix": "At a concert,",
                 "colors": ["black", "red", "purple", "blue"],
             },
@@ -1680,7 +1838,11 @@ class StoryGenerator:
                 "colors": ["white", "black", "gold", "pink"],
             },
             "market": {
-                "actions": [ActionType.WALK, ActionType.LOOKING_AROUND, ActionType.TALK],
+                "actions": [
+                    ActionType.WALK,
+                    ActionType.LOOKING_AROUND,
+                    ActionType.TALK,
+                ],
                 "prefix": "At a busy market,",
                 "colors": ["red", "green", "brown", "orange"],
             },
@@ -1714,7 +1876,9 @@ class StoryGenerator:
         description = f"{config['prefix']} {num_actors} {actor_label} celebrating"
         return actors, objects, description
 
-    def _generate_weather_scene(self, num_actors: int, duration: float, weather_type: str):
+    def _generate_weather_scene(
+        self, num_actors: int, duration: float, weather_type: str
+    ):
         """Generate weather-affected scene (rainy_city, snowy_mountain, stormy_beach)"""
         actors = []
         objects = []
@@ -1747,5 +1911,7 @@ class StoryGenerator:
             )
 
         actor_label = actor_type.value + "s" if num_actors > 1 else actor_type.value
-        description = f"{description_prefix} {num_actors} {actor_label} braving the elements"
+        description = (
+            f"{description_prefix} {num_actors} {actor_label} braving the elements"
+        )
         return actors, objects, description

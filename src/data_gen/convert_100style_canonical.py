@@ -18,11 +18,14 @@ import torch
 
 from .action_classifier import classify_action
 from .convert_amass import compute_basic_physics
-from .joint_utils import CanonicalJoints2D, joints_to_v3_segments_2d, validate_v3_connectivity
+from .joint_utils import (
+    CanonicalJoints2D,
+    joints_to_v3_segments_2d,
+    validate_v3_connectivity,
+)
 from .metadata_extractors import build_enhanced_metadata
 from .schema import ACTION_TO_IDX, ActionType
 from .validator import DataValidator
-
 
 try:
     # Centralized path configuration if available.

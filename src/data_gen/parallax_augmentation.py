@@ -1,4 +1,3 @@
-
 import os
 import shutil
 import subprocess
@@ -55,12 +54,11 @@ def _export_actor_motion_to_file(
 
     action_tensor = sample.get("actions")
     action_names = None
-    import torch
     if action_tensor is not None:
         # Ensure it's a tensor to access .dim()
         if not torch.is_tensor(action_tensor):
             action_tensor = torch.tensor(action_tensor)
-        
+
         if action_tensor.dim() == 2:
             ids = action_tensor[:, actor_idx].tolist()
             action_names = []

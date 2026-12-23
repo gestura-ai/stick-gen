@@ -4,7 +4,6 @@ import math
 import numpy as np
 import torch
 
-
 # Environment-specific physics threshold multipliers
 # These adjust validation thresholds based on environment physics.
 ENVIRONMENT_VELOCITY_MULTIPLIERS = {
@@ -174,7 +173,7 @@ class DataValidator:
             # Velocity scales linearly with fps
             vel_scale = fps_ratio
             # Acceleration scales quadratically with fps
-            acc_scale = fps_ratio ** 2
+            acc_scale = fps_ratio**2
         else:
             vel_scale = 1.0
             acc_scale = 1.0
@@ -460,9 +459,7 @@ class DataValidator:
             angle_deg = theta * (180.0 / math.pi)
 
             # Fill invalid entries with a neutral 90 degrees.
-            angle_deg = torch.where(
-                valid, angle_deg, torch.full_like(angle_deg, 90.0)
-            )
+            angle_deg = torch.where(valid, angle_deg, torch.full_like(angle_deg, 90.0))
             return angle_deg
 
         # Elbow and knee angles per frame.

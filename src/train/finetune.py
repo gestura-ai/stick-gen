@@ -92,17 +92,21 @@ class LoRAConfig:
     target_phase: str = "both"
 
     # Regex patterns for target modules
-    transformer_targets: list[str] = field(default_factory=lambda: [
-        r"transformer_encoder\.layers\.\d+\.self_attn\.(in_proj|out_proj)",
-        r"transformer_encoder\.layers\.\d+\.linear[12]",
-        r"pose_decoder\.\d+",
-        r"text_projection\.\d+",
-    ])
-    diffusion_targets: list[str] = field(default_factory=lambda: [
-        r"encoder.*conv",
-        r"decoder.*conv",
-        r"bottleneck.*conv",
-    ])
+    transformer_targets: list[str] = field(
+        default_factory=lambda: [
+            r"transformer_encoder\.layers\.\d+\.self_attn\.(in_proj|out_proj)",
+            r"transformer_encoder\.layers\.\d+\.linear[12]",
+            r"pose_decoder\.\d+",
+            r"text_projection\.\d+",
+        ]
+    )
+    diffusion_targets: list[str] = field(
+        default_factory=lambda: [
+            r"encoder.*conv",
+            r"decoder.*conv",
+            r"bottleneck.*conv",
+        ]
+    )
 
 
 @dataclass
@@ -124,7 +128,7 @@ class DomainConfig:
 
     # Multimodal conditioning weights
     image_condition_weight: float = 0.3  # Weight for image-conditioned samples
-    text_only_weight: float = 0.7        # Weight for text-only samples
+    text_only_weight: float = 0.7  # Weight for text-only samples
 
 
 @dataclass
@@ -186,7 +190,7 @@ class FinetuneConfig:
         return cls(
             lora=LoRAConfig(**lora_data) if lora_data else LoRAConfig(),
             domain=DomainConfig(**domain_data) if domain_data else DomainConfig(),
-            **data
+            **data,
         )
 
 
@@ -226,7 +230,11 @@ class DomainFinetuner:
 
         # Initialize models
         self.model = self._load_transformer(base_checkpoint)
-        self.diffusion = self._load_diffusion(diffusion_checkpoint) if config.enable_diffusion else None
+        self.diffusion = (
+            self._load_diffusion(diffusion_checkpoint)
+            if config.enable_diffusion
+            else None
+        )
 
         # Inject LoRA adapters
         if config.lora.enabled:
@@ -271,16 +279,22 @@ class DomainFinetuner:
 
         # Load pretrained weights
         if os.path.exists(checkpoint_path):
-            checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+            checkpoint = torch.load(
+                checkpoint_path, map_location="cpu", weights_only=False
+            )
             state_dict = checkpoint.get("model_state_dict", checkpoint)
             model.load_state_dict(state_dict, strict=False)
             logger.info("Loaded pretrained transformer weights")
         else:
-            logger.warning(f"Checkpoint not found: {checkpoint_path}, using random init")
+            logger.warning(
+                f"Checkpoint not found: {checkpoint_path}, using random init"
+            )
 
         return model.to(self.device)
 
-    def _load_diffusion(self, checkpoint_path: str | None) -> DiffusionRefinementModule | None:
+    def _load_diffusion(
+        self, checkpoint_path: str | None
+    ) -> DiffusionRefinementModule | None:
         """Load pretrained diffusion module.
 
         Creates a DiffusionRefinementModule with:
@@ -303,7 +317,9 @@ class DomainFinetuner:
 
         if checkpoint_path and os.path.exists(checkpoint_path):
             logger.info(f"Loading diffusion from {checkpoint_path}")
-            checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
+            checkpoint = torch.load(
+                checkpoint_path, map_location="cpu", weights_only=False
+            )
             state_dict = checkpoint.get("diffusion_state_dict", checkpoint)
             diffusion.unet.load_state_dict(state_dict, strict=False)
             logger.info("Loaded pretrained diffusion weights")
@@ -373,8 +389,7 @@ class DomainFinetuner:
         if num_diffusion > 0 and self.diffusion is not None:
             t2, tot2, l2 = count_lora_parameters(self.diffusion.unet)
             logger.info(
-                f"Diffusion: {t2:,} trainable / {tot2:,} total "
-                f"({100*t2/tot2:.2f}%)"
+                f"Diffusion: {t2:,} trainable / {tot2:,} total " f"({100*t2/tot2:.2f}%)"
             )
 
     def _setup_optimizer(self) -> AdamW:
@@ -393,7 +408,10 @@ class DomainFinetuner:
                 params.extend(get_lora_parameters(self.model))
 
             # Collect diffusion LoRA params (unless transformer_only)
-            if target_phase in {"both", "diffusion_only"} and self.diffusion is not None:
+            if (
+                target_phase in {"both", "diffusion_only"}
+                and self.diffusion is not None
+            ):
                 params.extend(get_lora_parameters(self.diffusion.unet))
         else:
             # Full fine-tuning (all parameters)
@@ -402,7 +420,9 @@ class DomainFinetuner:
                 params.extend(self.diffusion.unet.parameters())
 
         if not params:
-            logger.warning("No trainable parameters found! Check target_phase and model.")
+            logger.warning(
+                "No trainable parameters found! Check target_phase and model."
+            )
             # Add a dummy parameter to avoid optimizer error
             params = [torch.nn.Parameter(torch.zeros(1))]
 
@@ -553,7 +573,9 @@ class DomainFinetuner:
                 motion_t,
                 embedding,
                 return_all_outputs=True,
-                action_sequence=actions.transpose(0, 1) if actions is not None else None,
+                action_sequence=(
+                    actions.transpose(0, 1) if actions is not None else None
+                ),
                 image_tensor=image_tensor,
                 image_camera_pose=camera_pose,
             )
@@ -776,7 +798,9 @@ class DomainFinetuner:
         )
 
         # Setup scheduler
-        total_steps = len(train_loader) // self.config.grad_accum_steps * self.config.epochs
+        total_steps = (
+            len(train_loader) // self.config.grad_accum_steps * self.config.epochs
+        )
         self.scheduler = CosineAnnealingWarmRestarts(
             self.optimizer,
             T_0=total_steps // 4,
@@ -822,7 +846,6 @@ class DomainFinetuner:
 
         logger.info("Training complete!")
         return history
-
 
 
 # =============================================================================
@@ -912,4 +935,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

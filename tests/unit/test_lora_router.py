@@ -70,7 +70,9 @@ class TestMultiLoRARouter:
     def test_register_style_expert(self):
         """Test registering a style expert."""
         router = MultiLoRARouter()
-        config = ExpertConfig(name="dramatic_style", checkpoint_path="/ckpt", expert_type="style")
+        config = ExpertConfig(
+            name="dramatic_style", checkpoint_path="/ckpt", expert_type="style"
+        )
         router.register_expert(config)
 
         assert router.num_experts == 1
@@ -80,7 +82,9 @@ class TestMultiLoRARouter:
     def test_register_orthogonal_expert(self):
         """Test registering an orthogonal expert."""
         router = MultiLoRARouter()
-        config = ExpertConfig(name="camera", checkpoint_path="/ckpt", expert_type="orthogonal")
+        config = ExpertConfig(
+            name="camera", checkpoint_path="/ckpt", expert_type="orthogonal"
+        )
         router.register_expert(config)
 
         assert router.num_experts == 1
@@ -92,12 +96,20 @@ class TestMultiLoRARouter:
         router = MultiLoRARouter()
 
         style_configs = [
-            ExpertConfig(name="dramatic_style", checkpoint_path="/ckpt", expert_type="style"),
-            ExpertConfig(name="action_style", checkpoint_path="/ckpt", expert_type="style"),
+            ExpertConfig(
+                name="dramatic_style", checkpoint_path="/ckpt", expert_type="style"
+            ),
+            ExpertConfig(
+                name="action_style", checkpoint_path="/ckpt", expert_type="style"
+            ),
         ]
         ortho_configs = [
-            ExpertConfig(name="camera", checkpoint_path="/ckpt", expert_type="orthogonal"),
-            ExpertConfig(name="timing", checkpoint_path="/ckpt", expert_type="orthogonal"),
+            ExpertConfig(
+                name="camera", checkpoint_path="/ckpt", expert_type="orthogonal"
+            ),
+            ExpertConfig(
+                name="timing", checkpoint_path="/ckpt", expert_type="orthogonal"
+            ),
         ]
 
         for cfg in style_configs + ortho_configs:
@@ -113,12 +125,16 @@ class TestMultiLoRARouter:
 
         # Register style experts with manual prototypes
         for name in ["dramatic_style", "action_style", "expressive_body"]:
-            config = ExpertConfig(name=name, checkpoint_path="/ckpt", expert_type="style")
+            config = ExpertConfig(
+                name=name, checkpoint_path="/ckpt", expert_type="style"
+            )
             router.register_expert(config)
 
         # Manually set prototype embeddings (bypass text encoder)
         router.style_prototypes = torch.randn(3, 32)
-        router.style_prototypes = torch.nn.functional.normalize(router.style_prototypes, dim=-1)
+        router.style_prototypes = torch.nn.functional.normalize(
+            router.style_prototypes, dim=-1
+        )
         router._prototypes_initialized = True
 
         # Test routing
@@ -134,7 +150,9 @@ class TestMultiLoRARouter:
         router = MultiLoRARouter(embed_dim=32)
 
         for name in ["camera", "timing"]:
-            config = ExpertConfig(name=name, checkpoint_path="/ckpt", expert_type="orthogonal")
+            config = ExpertConfig(
+                name=name, checkpoint_path="/ckpt", expert_type="orthogonal"
+            )
             router.register_expert(config)
 
         text_embedding = torch.randn(2, 32)
@@ -150,10 +168,21 @@ class TestMultiLoRARouter:
         router = MultiLoRARouter(embed_dim=32)
 
         # Register experts
-        router.register_expert(ExpertConfig(name="dramatic_style", checkpoint_path="/ckpt", expert_type="style"))
-        router.register_expert(ExpertConfig(name="action_style", checkpoint_path="/ckpt", expert_type="style"))
-        router.register_expert(ExpertConfig(name="camera", checkpoint_path="/ckpt", expert_type="orthogonal"))
-
+        router.register_expert(
+            ExpertConfig(
+                name="dramatic_style", checkpoint_path="/ckpt", expert_type="style"
+            )
+        )
+        router.register_expert(
+            ExpertConfig(
+                name="action_style", checkpoint_path="/ckpt", expert_type="style"
+            )
+        )
+        router.register_expert(
+            ExpertConfig(
+                name="camera", checkpoint_path="/ckpt", expert_type="orthogonal"
+            )
+        )
 
     def test_get_active_experts(self):
         """Test filtering experts by activation threshold."""
@@ -174,7 +203,9 @@ class TestMultiLoRARouter:
     def test_get_expert_config(self):
         """Test retrieving expert configuration by name."""
         router = MultiLoRARouter()
-        config = ExpertConfig(name="dramatic_style", checkpoint_path="/ckpt", expert_type="style")
+        config = ExpertConfig(
+            name="dramatic_style", checkpoint_path="/ckpt", expert_type="style"
+        )
         router.register_expert(config)
 
         retrieved = router.get_expert_config("dramatic_style")
@@ -187,8 +218,16 @@ class TestMultiLoRARouter:
     def test_all_experts_property(self):
         """Test all_experts property returns combined dict."""
         router = MultiLoRARouter()
-        router.register_expert(ExpertConfig(name="dramatic_style", checkpoint_path="/ckpt", expert_type="style"))
-        router.register_expert(ExpertConfig(name="camera", checkpoint_path="/ckpt", expert_type="orthogonal"))
+        router.register_expert(
+            ExpertConfig(
+                name="dramatic_style", checkpoint_path="/ckpt", expert_type="style"
+            )
+        )
+        router.register_expert(
+            ExpertConfig(
+                name="camera", checkpoint_path="/ckpt", expert_type="orthogonal"
+            )
+        )
 
         all_exp = router.all_experts
         assert len(all_exp) == 2
@@ -205,9 +244,15 @@ class TestMultiLoRARouter:
     def test_single_style_expert(self):
         """Test routing with only one style expert (should get weight 1.0)."""
         router = MultiLoRARouter(embed_dim=32)
-        router.register_expert(ExpertConfig(name="dramatic_style", checkpoint_path="/ckpt", expert_type="style"))
+        router.register_expert(
+            ExpertConfig(
+                name="dramatic_style", checkpoint_path="/ckpt", expert_type="style"
+            )
+        )
 
-        router.style_prototypes = torch.nn.functional.normalize(torch.randn(1, 32), dim=-1)
+        router.style_prototypes = torch.nn.functional.normalize(
+            torch.randn(1, 32), dim=-1
+        )
         router._prototypes_initialized = True
 
         text_embedding = torch.randn(1, 32)
@@ -227,8 +272,12 @@ class TestMultiLoRARouter:
         router_high = MultiLoRARouter(embed_dim=32, temperature=1.0)
 
         for router in [router_low, router_high]:
-            router.register_expert(ExpertConfig(name="a", checkpoint_path="/ckpt", expert_type="style"))
-            router.register_expert(ExpertConfig(name="b", checkpoint_path="/ckpt", expert_type="style"))
+            router.register_expert(
+                ExpertConfig(name="a", checkpoint_path="/ckpt", expert_type="style")
+            )
+            router.register_expert(
+                ExpertConfig(name="b", checkpoint_path="/ckpt", expert_type="style")
+            )
             router.style_prototypes = prototypes.clone()
             router._prototypes_initialized = True
 
@@ -245,8 +294,16 @@ class TestMultiLoRARouter:
     def test_state_dict_with_prototypes(self):
         """Test saving and loading state with prototype metadata."""
         router = MultiLoRARouter(embed_dim=32)
-        router.register_expert(ExpertConfig(name="dramatic_style", checkpoint_path="/ckpt", expert_type="style"))
-        router.register_expert(ExpertConfig(name="camera", checkpoint_path="/ckpt", expert_type="orthogonal"))
+        router.register_expert(
+            ExpertConfig(
+                name="dramatic_style", checkpoint_path="/ckpt", expert_type="style"
+            )
+        )
+        router.register_expert(
+            ExpertConfig(
+                name="camera", checkpoint_path="/ckpt", expert_type="orthogonal"
+            )
+        )
 
         router.style_prototypes = torch.randn(1, 32)
         router._prototypes_initialized = True
@@ -259,7 +316,9 @@ class TestMultiLoRARouter:
     def test_invalid_expert_type(self):
         """Test that invalid expert type raises error."""
         router = MultiLoRARouter()
-        config = ExpertConfig(name="invalid", checkpoint_path="/ckpt", expert_type="unknown")
+        config = ExpertConfig(
+            name="invalid", checkpoint_path="/ckpt", expert_type="unknown"
+        )
 
         try:
             router.register_expert(config)
@@ -273,7 +332,14 @@ class TestDefaultPrototypes:
 
     def test_all_experts_have_prototypes(self):
         """Test that all expected experts have default prototypes."""
-        expected = ["dramatic_style", "action_style", "expressive_body", "multi_actor", "camera", "timing"]
+        expected = [
+            "dramatic_style",
+            "action_style",
+            "expressive_body",
+            "multi_actor",
+            "camera",
+            "timing",
+        ]
         for name in expected:
             assert name in DEFAULT_PROTOTYPES
             assert len(DEFAULT_PROTOTYPES[name]) > 0

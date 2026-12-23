@@ -5,6 +5,7 @@ on:
     branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -34,7 +35,8 @@ jobs:
         python -m pip install --upgrade pip
         pip install chumpy --no-build-isolation
         if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-        pip install pytest pytest-cov black ruff
+        # Formatter and linter are pinned so a new release can't fail untouched code
+        pip install pytest pytest-cov black==26.10.1 ruff==0.17.8
         
     - name: Lint with Ruff
       run: |
@@ -46,7 +48,8 @@ jobs:
         
     - name: Check formatting with Black
       run: |
-        black . --check --exclude="(templates|data|.*\.md)"
+        # Top-level folders only: a bare "data" also skipped all of src/data_gen
+        black . --check --extend-exclude="^/(templates|data)/"
         
     - name: Test with pytest
       env:

@@ -9,7 +9,10 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from src.train.parallax_dataset import MultimodalParallaxDataset, MultimodalParallaxSequenceDataset
+from src.train.parallax_dataset import (
+    MultimodalParallaxDataset,
+    MultimodalParallaxSequenceDataset,
+)
 
 
 def _make_motion_dataset(tmp_path: Path) -> Path:
@@ -143,7 +146,11 @@ def _make_motion_dataset_long(tmp_path: Path, num_frames: int = 60) -> Path:
     T, A, D = num_frames, 1, 48
     motion = torch.arange(T * A * D, dtype=torch.float32).view(T, A, D)
     actions = torch.zeros(T, A, dtype=torch.long)
-    sample = {"motion": motion, "actions": actions, "description": "test sequence sample"}
+    sample = {
+        "motion": motion,
+        "actions": actions,
+        "description": "test sequence sample",
+    }
     path = tmp_path / "train.pt"
     torch.save([sample], path)
     return path
@@ -163,17 +170,19 @@ def _make_parallax_root_multi_frame(
         img = Image.fromarray(np.ones((4, 4, 3), dtype="uint8") * (i * 10 + 50))
         img.save(img_path)
 
-        frames.append({
-            "file": f"frame_{i:05d}.png",
-            "step_index": i,
-            "motion_frame_index": i + 5,  # Offset to test extraction
-            "view_id": view_id,
-            "camera": {
-                "position": {"x": 1.0 + i * 0.1, "y": 2.0, "z": 3.0},
-                "target": {"x": 0.0, "y": 1.0, "z": 0.0},
-                "fov": 45.0,
-            },
-        })
+        frames.append(
+            {
+                "file": f"frame_{i:05d}.png",
+                "step_index": i,
+                "motion_frame_index": i + 5,  # Offset to test extraction
+                "view_id": view_id,
+                "camera": {
+                    "position": {"x": 1.0 + i * 0.1, "y": 2.0, "z": 3.0},
+                    "target": {"x": 0.0, "y": 1.0, "z": 0.0},
+                    "fov": 45.0,
+                },
+            }
+        )
 
     meta = {
         "sample_id": "sample_000000",

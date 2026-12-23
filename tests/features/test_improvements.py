@@ -3,6 +3,7 @@
 Test script to verify all improvements work before full 100k training
 Generates test videos with improved spatial movement
 """
+
 from src.inference.generator import InferenceGenerator
 
 print("=" * 60)

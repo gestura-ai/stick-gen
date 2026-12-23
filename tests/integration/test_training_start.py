@@ -2,6 +2,7 @@
 """
 Quick test to verify training can start and process first batch
 """
+
 import sys
 
 import torch

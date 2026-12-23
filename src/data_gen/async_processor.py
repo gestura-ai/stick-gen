@@ -192,9 +192,7 @@ class AsyncSampleWriter:
         async with self._semaphore:
             # Run blocking I/O in executor
             loop = asyncio.get_event_loop()
-            await loop.run_in_executor(
-                None, self._write_sample_sync, sample, sample_id
-            )
+            await loop.run_in_executor(None, self._write_sample_sync, sample, sample_id)
             self._stats.samples_written += 1
 
     def _write_sample_sync(self, sample: dict, sample_id: int) -> None:
@@ -305,9 +303,7 @@ class AsyncDataGenerator:
                 tasks.append(task)
 
             # Start progress monitor task
-            progress_task = asyncio.create_task(
-                self._progress_monitor(num_samples)
-            )
+            progress_task = asyncio.create_task(self._progress_monitor(num_samples))
 
             # Wait for all with concurrency limiting via semaphores
             await asyncio.gather(*tasks, return_exceptions=True)
@@ -461,4 +457,3 @@ async def generate_dataset_async(
         motion_generator=motion_generator,
         progress_callback=progress_callback,
     )
-

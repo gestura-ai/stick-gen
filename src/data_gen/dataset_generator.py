@@ -57,9 +57,11 @@ class GenerationMetadata:
         # Convert numpy state to serializable format
         if self.numpy_rng_state is not None:
             data["numpy_rng_state"] = {
-                "keys": self.numpy_rng_state["keys"].tolist()
-                if hasattr(self.numpy_rng_state["keys"], "tolist")
-                else self.numpy_rng_state["keys"],
+                "keys": (
+                    self.numpy_rng_state["keys"].tolist()
+                    if hasattr(self.numpy_rng_state["keys"], "tolist")
+                    else self.numpy_rng_state["keys"]
+                ),
                 "pos": int(self.numpy_rng_state["pos"]),
             }
         with open(path, "w") as f:
@@ -276,7 +278,9 @@ MOUTH_SHAPE_TO_IDX = {s: i for i, s in enumerate(MouthShape)}
 EYE_TYPE_TO_IDX = {"dots": 0, "curves": 1, "wide": 2, "closed": 3}
 
 
-def augment_motion_sequence(motion_tensor: torch.Tensor, augmentation_type: str = "speed") -> torch.Tensor:
+def augment_motion_sequence(
+    motion_tensor: torch.Tensor, augmentation_type: str = "speed"
+) -> torch.Tensor:
     """Apply data augmentation to a motion sequence.
 
     This function is schema-agnostic and works for both legacy 5-segment (20D)
@@ -380,6 +384,27 @@ def augment_motion_sequence(motion_tensor: torch.Tensor, augmentation_type: str 
     return motion_tensor
 
 
+def resolve_llm_setting(llm_config: dict, use_llm_override: Optional[bool]) -> bool:
+    """
+    Decide whether to use a real LLM.
+
+    Priority (highest to lowest): the override (CLI --use-llm flag), environment
+    variables, then ``use_mock`` in the config's ``data_generation.llm`` section.
+    """
+    if use_llm_override is not None:
+        return use_llm_override
+
+    def env_on(name: str) -> bool:
+        return os.getenv(name, "").lower() in ("true", "1", "yes")
+
+    if env_on("DISABLE_MOCK_LLM") or env_on("USE_REAL_LLM"):
+        return True
+    # A GROK_API_KEY turns the real LLM on unless FORCE_MOCK_LLM is set
+    if os.getenv("GROK_API_KEY") and not env_on("FORCE_MOCK_LLM"):
+        return True
+    return not llm_config.get("use_mock", True)
+
+
 class MotionConditionedSampleGenerator:
     """
     Generate synthetic samples by augmenting real motion data.
@@ -468,31 +493,21 @@ class MotionConditionedSampleGenerator:
         gen_config = config.get("data_generation", {})
         llm_config = gen_config.get("llm", {})
 
-        # Start with config file setting (inverted: use_mock=true means NO LLM)
-        use_mock_llm = llm_config.get("use_mock", True)
-
-        # Apply environment variable overrides (same logic as generate_dataset)
-        if os.getenv("DISABLE_MOCK_LLM", "").lower() in ("true", "1", "yes"):
-            use_mock_llm = False
-        if os.getenv("USE_REAL_LLM", "").lower() in ("true", "1", "yes"):
-            use_mock_llm = False
-        # If GROK_API_KEY is set, automatically use real LLM
-        if os.getenv("GROK_API_KEY") and os.getenv("FORCE_MOCK_LLM", "").lower() not in (
-            "true", "1", "yes"
-        ):
-            use_mock_llm = False
-
-        # Apply CLI override (highest priority)
-        if use_llm_override is not None:
-            use_llm = use_llm_override
-        else:
-            use_llm = not use_mock_llm  # Invert: use_mock=False means use_llm=True
+        use_llm = resolve_llm_setting(llm_config, use_llm_override)
 
         if self.verbose:
-            source = "CLI override" if use_llm_override is not None else (
-                "env var" if os.getenv("GROK_API_KEY") or os.getenv("USE_REAL_LLM") else "config"
+            source = (
+                "CLI override"
+                if use_llm_override is not None
+                else (
+                    "env var"
+                    if os.getenv("GROK_API_KEY") or os.getenv("USE_REAL_LLM")
+                    else "config"
+                )
             )
-            print(f"[MotionConditioned] LLM setting: {'enabled' if use_llm else 'disabled'} (from {source})")
+            print(
+                f"[MotionConditioned] LLM setting: {'enabled' if use_llm else 'disabled'} (from {source})"
+            )
 
         return use_llm
 
@@ -500,42 +515,84 @@ class MotionConditionedSampleGenerator:
         """Initialize Grok API client for LLM-based description generation."""
         try:
             from openai import OpenAI
+
             api_key = os.getenv("GROK_API_KEY")
             if not api_key:
                 if self.verbose:
-                    print("[MotionConditioned] WARNING: GROK_API_KEY not set, disabling LLM")
+                    print(
+                        "[MotionConditioned] WARNING: GROK_API_KEY not set, disabling LLM"
+                    )
                 self.use_llm = False
                 return
 
-            self._grok_client = OpenAI(
-                api_key=api_key,
-                base_url="https://api.x.ai/v1"
-            )
+            self._grok_client = OpenAI(api_key=api_key, base_url="https://api.x.ai/v1")
             if self.verbose:
-                print(f"[MotionConditioned] Grok LLM enabled (API key: {api_key[:8]}...)")
+                print(
+                    f"[MotionConditioned] Grok LLM enabled (API key: {api_key[:8]}...)"
+                )
         except ImportError:
             if self.verbose:
-                print("[MotionConditioned] WARNING: openai package not installed, disabling LLM")
+                print(
+                    "[MotionConditioned] WARNING: openai package not installed, disabling LLM"
+                )
             self.use_llm = False
         except Exception as e:
             if self.verbose:
-                print(f"[MotionConditioned] WARNING: Failed to init Grok: {e}, disabling LLM")
+                print(
+                    f"[MotionConditioned] WARNING: Failed to init Grok: {e}, disabling LLM"
+                )
             self.use_llm = False
 
     # Banned phrases that make descriptions sound robotic/technical
     BANNED_PHRASES = [
-        "the figure", "a figure", "subtle jitter", "jittery", "mirrored symmetry",
-        "temporal", "oscillation", "pendulation", "amplitude", "laterality",
-        "positional", "off-center", "scaled up", "scaled down", "shifted stance",
-        "with subtle", "noise-induced", "micro-adjustments", "weight transfers",
+        "the figure",
+        "a figure",
+        "subtle jitter",
+        "jittery",
+        "mirrored symmetry",
+        "temporal",
+        "oscillation",
+        "pendulation",
+        "amplitude",
+        "laterality",
+        "positional",
+        "off-center",
+        "scaled up",
+        "scaled down",
+        "shifted stance",
+        "with subtle",
+        "noise-induced",
+        "micro-adjustments",
+        "weight transfers",
     ]
 
     # Diverse sentence starters to encourage variety
     SENTENCE_STARTERS = [
-        "Arms", "Hands", "Stepping", "Moving", "Reaching", "Turning", "Leaning",
-        "Swinging", "Lifting", "Lowering", "Extending", "Bending", "Twisting",
-        "Swaying", "Shifting", "Gliding", "Striding", "Walking", "Running",
-        "Jumping", "Crouching", "Rising", "Falling", "Spinning", "Pivoting",
+        "Arms",
+        "Hands",
+        "Stepping",
+        "Moving",
+        "Reaching",
+        "Turning",
+        "Leaning",
+        "Swinging",
+        "Lifting",
+        "Lowering",
+        "Extending",
+        "Bending",
+        "Twisting",
+        "Swaying",
+        "Shifting",
+        "Gliding",
+        "Striding",
+        "Walking",
+        "Running",
+        "Jumping",
+        "Crouching",
+        "Rising",
+        "Falling",
+        "Spinning",
+        "Pivoting",
     ]
 
     def _extract_motion_metadata(
@@ -581,8 +638,7 @@ class MotionConditionedSampleGenerator:
             "motion": "moving",
         }
         natural_action = action_mapping.get(
-            action_label.lower() if action_label else "motion",
-            action_label or "moving"
+            action_label.lower() if action_label else "motion", action_label or "moving"
         )
 
         # Translate augmentations to natural motion qualities (not technical terms)
@@ -590,7 +646,9 @@ class MotionConditionedSampleGenerator:
         for aug in augmentations:
             if aug == "speed":
                 motion_qualities.append(
-                    random.choice(["at a varied pace", "with changing tempo", "rhythmically"])
+                    random.choice(
+                        ["at a varied pace", "with changing tempo", "rhythmically"]
+                    )
                 )
             elif aug == "mirror":
                 motion_qualities.append(
@@ -598,25 +656,47 @@ class MotionConditionedSampleGenerator:
                 )
             elif aug == "scale":
                 motion_qualities.append(
-                    random.choice(["with exaggerated motion", "with compact gestures", "expressively"])
+                    random.choice(
+                        [
+                            "with exaggerated motion",
+                            "with compact gestures",
+                            "expressively",
+                        ]
+                    )
                 )
             elif aug == "noise":
                 motion_qualities.append(
-                    random.choice(["with natural variation", "organically", "with lifelike imperfection"])
+                    random.choice(
+                        [
+                            "with natural variation",
+                            "organically",
+                            "with lifelike imperfection",
+                        ]
+                    )
                 )
             elif aug == "time_shift":
                 motion_qualities.append(
-                    random.choice(["from a different starting point", "mid-action", "in progress"])
+                    random.choice(
+                        ["from a different starting point", "mid-action", "in progress"]
+                    )
                 )
             elif aug == "position":
                 motion_qualities.append(
-                    random.choice(["from an offset position", "slightly displaced", "off to one side"])
+                    random.choice(
+                        [
+                            "from an offset position",
+                            "slightly displaced",
+                            "off to one side",
+                        ]
+                    )
                 )
 
         # Build motion characteristics - focus on natural language
         motion_info = {
             "action": natural_action,
-            "motion_qualities": motion_qualities[:2] if motion_qualities else ["naturally"],
+            "motion_qualities": (
+                motion_qualities[:2] if motion_qualities else ["naturally"]
+            ),
         }
 
         # Add velocity description if available
@@ -624,7 +704,11 @@ class MotionConditionedSampleGenerator:
             stats = enhanced["statistics"]
             if hasattr(stats, "model_dump"):
                 stats = stats.model_dump()
-            avg_vel = stats.get("avg_velocity") if isinstance(stats, dict) else getattr(stats, "avg_velocity", None)
+            avg_vel = (
+                stats.get("avg_velocity")
+                if isinstance(stats, dict)
+                else getattr(stats, "avg_velocity", None)
+            )
             if avg_vel is not None:
                 if avg_vel < 0.5:
                     motion_info["pace"] = "slow and deliberate"
@@ -634,7 +718,11 @@ class MotionConditionedSampleGenerator:
                     motion_info["pace"] = "quick and energetic"
 
         # Add original description if meaningful
-        if original_desc and len(original_desc) > 15 and "motion" not in original_desc.lower():
+        if (
+            original_desc
+            and len(original_desc) > 15
+            and "motion" not in original_desc.lower()
+        ):
             motion_info["reference"] = original_desc[:100]
 
         # Suggest a random sentence starter for variety
@@ -729,7 +817,7 @@ Start your sentence with: {metadata.get('suggested_start', 'Moving')}"""
                     model="grok-4-1-fast",
                     messages=[
                         {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_prompt}
+                        {"role": "user", "content": user_prompt},
                     ],
                     max_tokens=60,
                     temperature=0.85 + (attempt * 0.05),  # Increase temp on retries
@@ -744,7 +832,9 @@ Start your sentence with: {metadata.get('suggested_start', 'Moving')}"""
                     return cleaned
 
                 if self.verbose and attempt < max_retries - 1:
-                    print(f"[MotionConditioned] Retry {attempt + 1}: filtered '{result[:30]}...'")
+                    print(
+                        f"[MotionConditioned] Retry {attempt + 1}: filtered '{result[:30]}...'"
+                    )
 
             except Exception as e:
                 if self.verbose:
@@ -765,7 +855,9 @@ Start your sentence with: {metadata.get('suggested_start', 'Moving')}"""
         # Build augmentation description
         aug_phrases = []
         if "speed" in augmentations:
-            aug_phrases.append(random.choice(["with varied tempo", "at different speed"]))
+            aug_phrases.append(
+                random.choice(["with varied tempo", "at different speed"])
+            )
         if "mirror" in augmentations:
             aug_phrases.append(random.choice(["mirrored", "reflected"]))
         if "scale" in augmentations:
@@ -792,7 +884,9 @@ Start your sentence with: {metadata.get('suggested_start', 'Moving')}"""
         motion-conditioned path remains v3-only.
         """
         if not os.path.exists(self.motion_source_path):
-            raise FileNotFoundError(f"Motion source not found: {self.motion_source_path}")
+            raise FileNotFoundError(
+                f"Motion source not found: {self.motion_source_path}"
+            )
 
         print(f"[MotionConditioned] Loading source data from {self.motion_source_path}")
         data = torch.load(self.motion_source_path, weights_only=False)
@@ -832,7 +926,9 @@ Start your sentence with: {metadata.get('suggested_start', 'Moving')}"""
         else:
             self._source_samples = valid_samples
 
-        print(f"[MotionConditioned] Loaded {len(self._source_samples)} v3 source samples")
+        print(
+            f"[MotionConditioned] Loaded {len(self._source_samples)} v3 source samples"
+        )
 
     def _sample_source_clip(self) -> dict:
         """Sample a random clip from the source data."""
@@ -847,7 +943,7 @@ Start your sentence with: {metadata.get('suggested_start', 'Moving')}"""
         # Select random augmentations
         augs = random.sample(
             self.AUGMENTATION_TYPES,
-            min(self.augmentations_per_sample, len(self.AUGMENTATION_TYPES))
+            min(self.augmentations_per_sample, len(self.AUGMENTATION_TYPES)),
         )
 
         for aug_type in augs:
@@ -940,7 +1036,9 @@ Start your sentence with: {metadata.get('suggested_start', 'Moving')}"""
 
         return motion
 
-    def _generate_description(self, source_sample: dict, augmentations: list[str]) -> str:
+    def _generate_description(
+        self, source_sample: dict, augmentations: list[str]
+    ) -> str:
         """Generate a new description for the augmented sample.
 
         Uses Grok LLM if enabled, otherwise falls back to template-based generation.
@@ -970,7 +1068,7 @@ Start your sentence with: {metadata.get('suggested_start', 'Moving')}"""
             # Apply augmentations
             augs_applied = random.sample(
                 self.AUGMENTATION_TYPES,
-                min(self.augmentations_per_sample, len(self.AUGMENTATION_TYPES))
+                min(self.augmentations_per_sample, len(self.AUGMENTATION_TYPES)),
             )
             for aug in augs_applied:
                 motion = augment_motion_sequence(motion, aug)
@@ -991,18 +1089,23 @@ Start your sentence with: {metadata.get('suggested_start', 'Moving')}"""
                     actions = actions.unsqueeze(1).expand(-1, self.max_actors)
                 if actions.shape[0] != self.target_frames:
                     if actions.shape[0] < self.target_frames:
-                        padding = actions[-1:].expand(self.target_frames - actions.shape[0], -1)
+                        padding = actions[-1:].expand(
+                            self.target_frames - actions.shape[0], -1
+                        )
                         actions = torch.cat([actions, padding], dim=0)
                     else:
-                        actions = actions[:self.target_frames]
+                        actions = actions[: self.target_frames]
                 if actions.shape[1] < self.max_actors:
                     padding = torch.zeros(
-                        self.target_frames, self.max_actors - actions.shape[1],
-                        dtype=actions.dtype
+                        self.target_frames,
+                        self.max_actors - actions.shape[1],
+                        dtype=actions.dtype,
                     )
                     actions = torch.cat([actions, padding], dim=1)
             else:
-                actions = torch.zeros((self.target_frames, self.max_actors), dtype=torch.long)
+                actions = torch.zeros(
+                    (self.target_frames, self.max_actors), dtype=torch.long
+                )
 
             # Generate camera (simple static camera)
             camera = torch.zeros((self.target_frames, 3))
@@ -1013,12 +1116,16 @@ Start your sentence with: {metadata.get('suggested_start', 'Moving')}"""
             if face is not None and isinstance(face, torch.Tensor):
                 if face.shape[0] != self.target_frames:
                     if face.shape[0] < self.target_frames:
-                        padding = face[-1:].expand(self.target_frames - face.shape[0], -1, -1)
+                        padding = face[-1:].expand(
+                            self.target_frames - face.shape[0], -1, -1
+                        )
                         face = torch.cat([face, padding], dim=0)
                     else:
-                        face = face[:self.target_frames]
+                        face = face[: self.target_frames]
             else:
-                face = torch.zeros((self.target_frames, self.max_actors, 7), dtype=torch.float32)
+                face = torch.zeros(
+                    (self.target_frames, self.max_actors, 7), dtype=torch.float32
+                )
 
             # Generate description
             description = self._generate_description(source, augs_applied)
@@ -1242,16 +1349,22 @@ def generate_dataset(
                             0.0,
                         )
                     )
-                print(f"\n[RESUME] Resuming from sample {generated_count}/{num_samples}")
+                print(
+                    f"\n[RESUME] Resuming from sample {generated_count}/{num_samples}"
+                )
                 print(f"[RESUME] Total samples written: {total_samples_written}")
             else:
                 if append:
                     # Append mode: continue from where we left off
                     generated_count = 0  # Reset for new batch
                     total_samples_written = meta.total_samples_written
-                    print(f"\n[APPEND] Adding to existing {total_samples_written} samples")
+                    print(
+                        f"\n[APPEND] Adding to existing {total_samples_written} samples"
+                    )
                 else:
-                    print(f"\n[INFO] Previous generation completed. Use --force to regenerate.")
+                    print(
+                        f"\n[INFO] Previous generation completed. Use --force to regenerate."
+                    )
                     return samples_dir
         except Exception as e:
             print(f"[RESUME] Could not load metadata: {e}, starting fresh")
@@ -1266,11 +1379,15 @@ def generate_dataset(
                     base_samples = sum(1 for s in data if not s.get("augmented", False))
                     generated_count = base_samples
                     print(f"\n[RESUME] Loaded {len(data)} samples from checkpoint")
-                    print(f"[RESUME] Resuming from base sample {generated_count}/{num_samples}")
+                    print(
+                        f"[RESUME] Resuming from base sample {generated_count}/{num_samples}"
+                    )
             except Exception as e:
                 print(f"[RESUME] Could not load checkpoint: {e}, starting fresh")
 
-    pbar = tqdm(total=num_samples, desc="Generating base samples", initial=generated_count)
+    pbar = tqdm(
+        total=num_samples, desc="Generating base samples", initial=generated_count
+    )
 
     while generated_count < num_samples:
         # Retry loop for validation
@@ -1299,10 +1416,14 @@ def generate_dataset(
                         if len(llm_script_cache) < 1000:
                             llm_script_cache[scene_prompt] = script
                     scenes = llm_story_engine.script_to_scenes(script)
-                    scene = scenes[0] if scenes else story_engine.generate_random_scene()
+                    scene = (
+                        scenes[0] if scenes else story_engine.generate_random_scene()
+                    )
                 except Exception as e:
                     # Log the error with details for debugging
-                    print(f"\n[LLM ERROR] Sample {generated_count}: {type(e).__name__}: {e}")
+                    print(
+                        f"\n[LLM ERROR] Sample {generated_count}: {type(e).__name__}: {e}"
+                    )
                     print(f"[LLM ERROR] Traceback: {traceback.format_exc()}")
                     scene = story_engine.generate_random_scene()
             else:
@@ -1332,8 +1453,8 @@ def generate_dataset(
             actors = [
                 StickFigure(
                     a,
-                    environment_type=getattr(scene, 'environment_type', None),
-                    weather_type=getattr(scene, 'weather_type', None)
+                    environment_type=getattr(scene, "environment_type", None),
+                    weather_type=getattr(scene, "weather_type", None),
                 )
                 for a in scene.actors
             ]
@@ -1435,8 +1556,8 @@ def generate_dataset(
 
             # Store Base Sample Candidate
             # Include environment metadata for environment-aware training
-            env_type = getattr(scene, 'environment_type', None)
-            weather_type = getattr(scene, 'weather_type', None)
+            env_type = getattr(scene, "environment_type", None)
+            weather_type = getattr(scene, "weather_type", None)
             candidate_sample = {
                 "description": scene.description,
                 "motion": motion_tensor,  # [250, 3, 20]
@@ -1504,7 +1625,9 @@ def generate_dataset(
                             "aug_type": aug,
                             # Preserve environment metadata for augmented samples
                             "environment_type": env_type.value if env_type else None,
-                            "weather_type": weather_type.value if weather_type else None,
+                            "weather_type": (
+                                weather_type.value if weather_type else None
+                            ),
                         }
 
                         if annotation_enabled:
@@ -1517,7 +1640,10 @@ def generate_dataset(
                     # Streaming mode: write each sample immediately
                     for sample in samples_to_write:
                         save_sample(
-                            sample, samples_dir, total_samples_written, compress=compress
+                            sample,
+                            samples_dir,
+                            total_samples_written,
+                            compress=compress,
                         )
                         total_samples_written += 1
                         sample_buffer.append(1)  # Track for batch metadata updates
@@ -1617,8 +1743,10 @@ def generate_dataset(
         print("=" * 60)
         print(f"\n✓ Generation complete! Samples saved to: {samples_dir}")
         print(f"  To merge into .pt file, run:")
-        print(f"    python -c \"from src.data_gen.dataset_generator import merge_samples; "
-              f"merge_samples('{samples_dir}', '{output_path}')\"")
+        print(
+            f'    python -c "from src.data_gen.dataset_generator import merge_samples; '
+            f"merge_samples('{samples_dir}', '{output_path}')\""
+        )
 
         return samples_dir
     else:
@@ -1716,7 +1844,9 @@ class AsyncSampleGenerator:
                     if len(self._llm_cache) < 1000:
                         self._llm_cache[scene_prompt] = script
                 scenes = self.llm_story_engine.script_to_scenes(script)
-                scene = scenes[0] if scenes else self.story_engine.generate_random_scene()
+                scene = (
+                    scenes[0] if scenes else self.story_engine.generate_random_scene()
+                )
             except Exception:
                 scene = self.story_engine.generate_random_scene()
         else:
@@ -1801,7 +1931,9 @@ class AsyncSampleGenerator:
 
         acceleration = torch.zeros_like(velocity)
         acceleration[:-1] = (velocity[1:] - velocity[:-1]) / dt
-        acceleration[-1] = acceleration[-2] if self.target_frames > 1 else acceleration[-1]
+        acceleration[-1] = (
+            acceleration[-2] if self.target_frames > 1 else acceleration[-1]
+        )
 
         physics_tensor = torch.cat([velocity, acceleration, velocity], dim=2)
 
@@ -1935,8 +2067,8 @@ async def generate_dataset_async(
     annotation_config = gen_config.get("annotation", {})
 
     # Check if using motion-conditioned generation
-    use_motion_conditioning = (
-        motion_source_path is not None and os.path.exists(motion_source_path)
+    use_motion_conditioning = motion_source_path is not None and os.path.exists(
+        motion_source_path
     )
 
     if use_motion_conditioning:
@@ -1983,7 +2115,7 @@ async def generate_dataset_async(
 
         sample_gen = AsyncSampleGenerator(
             config_path=config_path,
-            use_llm=use_llm,
+            use_llm=resolve_llm_setting(gen_config.get("llm", {}), use_llm_override),
             llm_ratio=llm_ratio,
             max_actors=max_actors,
             target_frames=target_frames,
@@ -2009,7 +2141,10 @@ async def generate_dataset_async(
             # Return a minimal valid sample on max retries
             return sample_gen.generate_motion_sample(
                 sample_gen.story_engine.generate_random_scene()
-            ) or {"description": "fallback", "motion": torch.zeros(target_frames, max_actors, 20)}
+            ) or {
+                "description": "fallback",
+                "motion": torch.zeros(target_frames, max_actors, 20),
+            }
 
         scene_generator = scene_generator_procedural
         motion_generator = motion_generator_procedural
@@ -2026,8 +2161,10 @@ async def generate_dataset_async(
 
     mode_str = "motion-conditioned" if use_motion_conditioning else "procedural"
     print(f"[ASYNC] Starting async generation of {num_samples} {mode_str} samples")
-    print(f"[ASYNC] Concurrency: {limits.max_concurrent_samples} samples, "
-          f"{limits.max_concurrent_llm} LLM calls")
+    print(
+        f"[ASYNC] Concurrency: {limits.max_concurrent_samples} samples, "
+        f"{limits.max_concurrent_llm} LLM calls"
+    )
     print(f"[ASYNC] Output: {output_dir}")
 
     # Run generation
@@ -2127,8 +2264,8 @@ if __name__ == "__main__":
         type=str,
         default=None,
         help="Path to merged canonical .pt file for motion-conditioned generation. "
-             "When provided, synthetic samples are generated by augmenting real motion "
-             "clips instead of procedural generation.",
+        "When provided, synthetic samples are generated by augmenting real motion "
+        "clips instead of procedural generation.",
     )
     args = parser.parse_args()
 
@@ -2147,14 +2284,16 @@ if __name__ == "__main__":
 
         output_dir = args.output or "data/samples_async"
 
-        asyncio.run(generate_dataset_async(
-            config_path=args.config,
-            num_samples=args.num_samples or 1000,
-            output_dir=output_dir,
-            resource_limits=limits,
-            compress=args.compress,
-            motion_source_path=args.motion_source,
-        ))
+        asyncio.run(
+            generate_dataset_async(
+                config_path=args.config,
+                num_samples=args.num_samples or 1000,
+                output_dir=output_dir,
+                resource_limits=limits,
+                compress=args.compress,
+                motion_source_path=args.motion_source,
+            )
+        )
     else:
         streaming = args.streaming and not args.no_streaming
         generate_dataset(

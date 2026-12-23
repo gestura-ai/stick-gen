@@ -17,10 +17,10 @@ from .metadata_extractors import build_enhanced_metadata
 from .schema import ACTION_TO_IDX, ActionType
 from .validator import DataValidator
 
-
 # Import centralized paths config
 try:
     from ..config.paths import get_path
+
     DEFAULT_OUTPUT_PATH = str(get_path("ntu_rgbd_canonical"))
 except ImportError:
     DEFAULT_OUTPUT_PATH = "data/motions_processed/ntu_rgbd/canonical.pt"
@@ -255,7 +255,7 @@ def joints_to_v3_segments(joints: np.ndarray) -> np.ndarray:
         "l_ankle": l_ankle,
         "r_ankle": r_ankle,
     }
-    
+
     # Cleaning Step: Upright Alignment, Clamping, Head Rectification
     canonical_joints = clean_canonical_joints(canonical_joints)
 
@@ -357,7 +357,9 @@ def convert_ntu_rgbd(
         found = sorted(glob.glob(pattern))
         if found:
             paths.extend(found)
-            print(f"[NTU-RGB+D] Found {len(found)} skeleton files at: {os.path.dirname(pattern)}")
+            print(
+                f"[NTU-RGB+D] Found {len(found)} skeleton files at: {os.path.dirname(pattern)}"
+            )
 
     if not paths:
         print(f"[NTU-RGB+D] No skeleton files found in {root_dir}")

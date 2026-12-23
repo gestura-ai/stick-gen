@@ -25,7 +25,6 @@ from src.data_gen.schema import (
     TemporalMetadata,
 )
 
-
 # =============================================================================
 # Motion Style Computation
 # =============================================================================
@@ -628,4 +627,3 @@ def build_enhanced_metadata(
         quality=quality,
         emotion=emotion,
     )
-

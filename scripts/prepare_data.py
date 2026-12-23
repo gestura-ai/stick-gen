@@ -602,9 +602,14 @@ def main():
         if args.force:
             print("  Force mode: will overwrite existing data")
         # Use the same directory as the output file for intermediate files
-        output_dir = os.path.dirname(args.output) if os.path.dirname(args.output) else "data"
+        output_dir = (
+            os.path.dirname(args.output) if os.path.dirname(args.output) else "data"
+        )
         synthetic_data = generate_synthetic_data(
-            args.synthetic_samples, args.target_frames, output_dir=output_dir, force=args.force
+            args.synthetic_samples,
+            args.target_frames,
+            output_dir=output_dir,
+            force=args.force,
         )
         print(f"  Generated {len(synthetic_data)} synthetic samples")
     else:

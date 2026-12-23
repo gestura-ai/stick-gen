@@ -1,8 +1,7 @@
-
-
 # Import centralized paths config
 try:
     from ..config.paths import get_path
+
     DEFAULT_OUTPUT_PATH = str(get_path("humanml3d_canonical"))
 except ImportError:
     DEFAULT_OUTPUT_PATH = "data/motions_processed/humanml3d/canonical.pt"
@@ -260,7 +259,9 @@ def _load_normalization(stats_dir: str) -> dict[str, np.ndarray] | None:
                     "Will recompute from raw features."
                 )
             elif np.isinf(mean).any() or np.isinf(std).any():
-                logger.warning("Stats contain Inf values. Will recompute from raw features.")
+                logger.warning(
+                    "Stats contain Inf values. Will recompute from raw features."
+                )
             else:
                 stats_valid = True
                 # Avoid division by zero
@@ -272,7 +273,9 @@ def _load_normalization(stats_dir: str) -> dict[str, np.ndarray] | None:
     # Stats missing or corrupted - compute from raw features
     if not stats_valid:
         if not os.path.isdir(feats_dir):
-            logger.error(f"Cannot compute stats: feature directory not found at {feats_dir}")
+            logger.error(
+                f"Cannot compute stats: feature directory not found at {feats_dir}"
+            )
             return None
 
         try:
@@ -281,7 +284,9 @@ def _load_normalization(stats_dir: str) -> dict[str, np.ndarray] | None:
             # Cache computed stats for future runs
             np.save(mean_computed_path, stats["mean"])
             np.save(std_computed_path, stats["std"])
-            logger.info(f"Cached computed stats to {mean_computed_path} and {std_computed_path}")
+            logger.info(
+                f"Cached computed stats to {mean_computed_path} and {std_computed_path}"
+            )
 
             return stats
         except Exception as e:

@@ -3,7 +3,7 @@ import numpy as np
 
 data = torch.load("data/processed/curated/pretrain_data.pt")
 sample = data[0]
-frame0 = sample['motion'][0].tolist()
+frame0 = sample["motion"][0].tolist()
 
 print("Sample 000000 - Raw Frame 0 (Legacy 20D):")
 print(f"Neck:    [{0:2d},{1:2d}] = ({frame0[0]:7.4f}, {frame0[1]:7.4f})")

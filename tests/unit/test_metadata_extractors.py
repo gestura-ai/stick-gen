@@ -143,23 +143,17 @@ class TestExtractTemporalMetadata:
 
     def test_returns_temporal_metadata(self):
         """Should return TemporalMetadata instance."""
-        temporal = extract_temporal_metadata(
-            original_fps=30, original_num_frames=300
-        )
+        temporal = extract_temporal_metadata(original_fps=30, original_num_frames=300)
         assert isinstance(temporal, TemporalMetadata)
 
     def test_computes_duration(self):
         """Duration should be frames / fps."""
-        temporal = extract_temporal_metadata(
-            original_fps=30, original_num_frames=300
-        )
+        temporal = extract_temporal_metadata(original_fps=30, original_num_frames=300)
         assert temporal.original_duration_sec == pytest.approx(10.0)
 
     def test_handles_none_fps(self):
         """Should handle None fps gracefully."""
-        temporal = extract_temporal_metadata(
-            original_fps=None, original_num_frames=100
-        )
+        temporal = extract_temporal_metadata(original_fps=None, original_num_frames=100)
         assert temporal.original_fps is None
         assert temporal.original_duration_sec is None
 
@@ -332,4 +326,3 @@ class TestBuildEnhancedMetadata:
         enhanced = build_enhanced_metadata(motion=motion, fps=25)
         assert enhanced.motion_style is not None
         assert 0.0 <= enhanced.motion_style.energy_level <= 1.0
-

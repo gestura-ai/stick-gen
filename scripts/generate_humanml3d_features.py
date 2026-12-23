@@ -59,101 +59,105 @@ def step1_extract_amass_poses(
 
     from human_body_prior.body_model.body_model import BodyModel
     from human_body_prior.tools.omni_tools import copy2cpu as c2c
-    
+
     humanml3d_path = Path(humanml3d_root)
     amass_path = Path(amass_root)
     smpl_path = Path(smpl_root)
-    
+
     # Load body models
     print("Loading SMPL-H body models...")
     male_bm_path = smpl_path / "smplh" / "male" / "model.npz"
     female_bm_path = smpl_path / "smplh" / "female" / "model.npz"
-    
+
     num_betas = 10
     comp_device = torch.device(device)
-    
+
     male_bm = BodyModel(bm_fname=str(male_bm_path), num_betas=num_betas).to(comp_device)
-    female_bm = BodyModel(bm_fname=str(female_bm_path), num_betas=num_betas).to(comp_device)
-    
+    female_bm = BodyModel(bm_fname=str(female_bm_path), num_betas=num_betas).to(
+        comp_device
+    )
+
     # Coordinate transform (Y-up to Z-up)
     trans_matrix = np.array([[1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]])
     ex_fps = 20  # Target FPS
-    
+
     # Collect all npz files
     print(f"Scanning AMASS directory: {amass_path}")
     npz_files = list(amass_path.rglob("*.npz"))
-    npz_files = [f for f in npz_files if "shape" not in f.name.lower()]  # Skip shape files
+    npz_files = [
+        f for f in npz_files if "shape" not in f.name.lower()
+    ]  # Skip shape files
     print(f"Found {len(npz_files)} motion files")
-    
+
     if max_files > 0:
         npz_files = npz_files[:max_files]
         print(f"Processing first {max_files} files")
-    
+
     pose_data_dir = humanml3d_path / "pose_data"
     processed = 0
     skipped = 0
-    
+
     for npz_path in tqdm(npz_files, desc="Extracting poses"):
         try:
             bdata = np.load(npz_path, allow_pickle=True)
-            
+
             # Check required keys
             if "mocap_framerate" not in bdata or "trans" not in bdata:
                 skipped += 1
                 continue
-            
+
             fps = float(bdata["mocap_framerate"])
             if fps < ex_fps:
                 skipped += 1
                 continue
-            
+
             # Select body model based on gender
             gender = str(bdata.get("gender", "neutral"))
             if isinstance(gender, bytes):
                 gender = gender.decode()
             bm = male_bm if gender == "male" else female_bm
-            
+
             # Downsample to target FPS
             down_sample = max(1, int(fps / ex_fps))
             bdata_poses = bdata["poses"][::down_sample]
             bdata_trans = bdata["trans"][::down_sample]
-            
+
             if len(bdata_trans) < 10:  # Skip very short sequences
                 skipped += 1
                 continue
-            
+
             # Prepare body parameters
             body_parms = {
                 "root_orient": torch.Tensor(bdata_poses[:, :3]).to(comp_device),
                 "pose_body": torch.Tensor(bdata_poses[:, 3:66]).to(comp_device),
                 "trans": torch.Tensor(bdata_trans).to(comp_device),
             }
-            
+
             # Add betas if available
             if "betas" in bdata:
                 betas = bdata["betas"][:num_betas]
                 body_parms["betas"] = torch.Tensor(
                     np.repeat(betas[np.newaxis], len(bdata_trans), axis=0)
                 ).to(comp_device)
-            
+
             # Forward kinematics
             with torch.no_grad():
                 body = bm(**body_parms)
-            
+
             pose_seq = body.Jtr.detach().cpu().numpy()
             pose_seq = np.dot(pose_seq, trans_matrix)
-            
+
             # Save to pose_data directory
             rel_path = npz_path.relative_to(amass_path)
             save_path = pose_data_dir / rel_path.with_suffix(".npy")
             save_path.parent.mkdir(parents=True, exist_ok=True)
             np.save(save_path, pose_seq)
             processed += 1
-            
+
         except Exception as e:
             skipped += 1
             continue
-    
+
     print(f"Processed: {processed}, Skipped: {skipped}")
     return processed
 
@@ -161,29 +165,29 @@ def step1_extract_amass_poses(
 def step2_segment_and_mirror(humanml3d_root: str):
     """
     Step 2: Segment and mirror motions based on index.csv.
-    
+
     Uses index.csv to extract specific clips and creates mirrored versions.
     Output: joints/<clip_id>.npy and joints/M<clip_id>.npy
     """
     print("\n" + "=" * 60)
     print("Step 2: Segmenting and mirroring motions")
     print("=" * 60)
-    
+
     import pandas as pd
-    
+
     humanml3d_path = Path(humanml3d_root)
     index_path = humanml3d_path / "index.csv"
     joints_dir = humanml3d_path / "joints"
     joints_dir.mkdir(exist_ok=True)
-    
+
     index_file = pd.read_csv(index_path)
     total = len(index_file)
     print(f"Processing {total} clips from index.csv")
-    
+
     fps = 20
     processed = 0
     skipped = 0
-    
+
     def swap_left_right(data):
         """Mirror motion by swapping left/right joints."""
         assert len(data.shape) == 3 and data.shape[-1] == 3
@@ -195,56 +199,56 @@ def step2_segment_and_mirror(humanml3d_root: str):
         data[:, right_chain] = data[:, left_chain]
         data[:, left_chain] = tmp
         return data
-    
+
     for i in tqdm(range(total), desc="Segmenting clips"):
         source_path = index_file.loc[i]["source_path"]
         new_name = index_file.loc[i]["new_name"]
-        
+
         # Convert relative path to absolute
         full_path = humanml3d_path / source_path.lstrip("./")
-        
+
         if not full_path.exists():
             skipped += 1
             continue
-        
+
         try:
             data = np.load(full_path)
             start_frame = int(index_file.loc[i]["start_frame"])
             end_frame = int(index_file.loc[i]["end_frame"])
-            
+
             # Apply dataset-specific offsets
             if "humanact12" not in source_path:
                 if "Eyes_Japan_Dataset" in source_path:
-                    data = data[3 * fps:]
+                    data = data[3 * fps :]
                 if "MPI_HDM05" in source_path:
-                    data = data[3 * fps:]
+                    data = data[3 * fps :]
                 if "TotalCapture" in source_path:
-                    data = data[1 * fps:]
+                    data = data[1 * fps :]
                 if "MPI_Limits" in source_path:
-                    data = data[1 * fps:]
+                    data = data[1 * fps :]
                 if "Transitions_mocap" in source_path:
-                    data = data[int(0.5 * fps):]
-                
+                    data = data[int(0.5 * fps) :]
+
                 if end_frame == -1:
                     data = data[start_frame:]
                 else:
                     data = data[start_frame:end_frame]
                 data[..., 0] *= -1  # Flip X axis
-            
+
             if len(data) < 10:
                 skipped += 1
                 continue
-            
+
             # Save original and mirrored versions
             data_m = swap_left_right(data)
             np.save(joints_dir / new_name, data)
             np.save(joints_dir / f"M{new_name}", data_m)
             processed += 1
-            
+
         except Exception as e:
             skipped += 1
             continue
-    
+
     print(f"Processed: {processed}, Skipped: {skipped}")
     return processed
 
@@ -264,7 +268,13 @@ def step3_generate_motion_features(humanml3d_root: str):
 
     from common.skeleton import Skeleton
     from common.quaternion import (
-        qbetween_np, qfix, qinv, qinv_np, qmul_np, qrot, qrot_np,
+        qbetween_np,
+        qfix,
+        qinv,
+        qinv_np,
+        qmul_np,
+        qrot,
+        qrot_np,
         quaternion_to_cont6d_np,
     )
     from paramUtil import t2m_kinematic_chain, t2m_raw_offsets
@@ -334,8 +344,12 @@ def step3_generate_motion_features(humanml3d_root: str):
         src_offset = src_offset.numpy()
         tgt_offset = target_offset.numpy()
 
-        src_leg_len = np.abs(src_offset[l_idx1]).max() + np.abs(src_offset[l_idx2]).max()
-        tgt_leg_len = np.abs(tgt_offset[l_idx1]).max() + np.abs(tgt_offset[l_idx2]).max()
+        src_leg_len = (
+            np.abs(src_offset[l_idx1]).max() + np.abs(src_offset[l_idx2]).max()
+        )
+        tgt_leg_len = (
+            np.abs(tgt_offset[l_idx1]).max() + np.abs(tgt_offset[l_idx2]).max()
+        )
         scale_rt = tgt_leg_len / src_leg_len
 
         src_root_pos = positions[:, 0]
@@ -359,10 +373,12 @@ def step3_generate_motion_features(humanml3d_root: str):
         across1 = root_pos_init[r_hip] - root_pos_init[l_hip]
         across2 = root_pos_init[sdr_r] - root_pos_init[sdr_l]
         across = across1 + across2
-        across = across / np.sqrt((across ** 2).sum(axis=-1))[..., np.newaxis]
+        across = across / np.sqrt((across**2).sum(axis=-1))[..., np.newaxis]
 
         forward_init = np.cross(np.array([[0, 1, 0]]), across, axis=-1)
-        forward_init = forward_init / np.sqrt((forward_init ** 2).sum(axis=-1))[..., np.newaxis]
+        forward_init = (
+            forward_init / np.sqrt((forward_init**2).sum(axis=-1))[..., np.newaxis]
+        )
 
         target = np.array([[0, 0, 1]])
         root_quat_init = qbetween_np(forward_init, target)
@@ -388,7 +404,9 @@ def step3_generate_motion_features(humanml3d_root: str):
 
         def get_cont6d_params(pos):
             skel = Skeleton(n_raw_offsets, kinematic_chain, "cpu")
-            quat_params = skel.inverse_kinematics_np(pos, face_joint_indx, smooth_forward=True)
+            quat_params = skel.inverse_kinematics_np(
+                pos, face_joint_indx, smooth_forward=True
+            )
             cont_6d_params = quaternion_to_cont6d_np(quat_params)
             r_rot = quat_params[:, 0].copy()
             velocity = (pos[1:, 0] - pos[:-1, 0]).copy()
@@ -417,11 +435,14 @@ def step3_generate_motion_features(humanml3d_root: str):
 
         local_vel = qrot_np(
             np.repeat(r_rot[:-1, None], global_positions.shape[1], axis=1),
-            global_positions[1:] - global_positions[:-1]
+            global_positions[1:] - global_positions[:-1],
         )
         local_vel = local_vel.reshape(len(local_vel), -1)
 
-        data = np.concatenate([root_data, ric_data[:-1], rot_data[:-1], local_vel, feet_l, feet_r], axis=-1)
+        data = np.concatenate(
+            [root_data, ric_data[:-1], rot_data[:-1], local_vel, feet_l, feet_r],
+            axis=-1,
+        )
         return data, global_positions, positions, l_velocity
 
     source_list = list(joints_dir.glob("*.npy"))

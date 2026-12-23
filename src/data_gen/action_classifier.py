@@ -389,7 +389,11 @@ class EmbeddingActionClassifier:
             return_scores is True.
         """
         if not text or not text.strip():
-            return (ActionType.IDLE, {ActionType.IDLE: 1.0}) if return_scores else ActionType.IDLE
+            return (
+                (ActionType.IDLE, {ActionType.IDLE: 1.0})
+                if return_scores
+                else ActionType.IDLE
+            )
 
         # Encode input text
         text_embedding = self.model.encode(
@@ -540,4 +544,3 @@ def classify_action_from_texts(texts: list[str]) -> ActionType:
 
     combined = " ".join(texts)
     return classify_action(combined)
-

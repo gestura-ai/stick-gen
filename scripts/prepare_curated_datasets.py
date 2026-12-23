@@ -8,6 +8,7 @@ filters, optionally balances action types for SFT, and writes:
 - ``sft_data.pt``
 - ``curation_stats.json``
 """
+
 from __future__ import annotations
 
 import argparse
@@ -26,6 +27,7 @@ from src.data_gen.curation import (
 # Import centralized paths config
 try:
     from src.config.paths import get_path
+
     DEFAULT_OUTPUT_DIR = str(get_path("curated"))
 except ImportError:
     DEFAULT_OUTPUT_DIR = "data/curated"

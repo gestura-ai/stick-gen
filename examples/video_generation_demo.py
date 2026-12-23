@@ -77,12 +77,10 @@ def create_demo():
     app = DemoApp()
 
     with gr.Blocks(title="Gestura Stick-Gen Demo") as demo:
-        gr.Markdown(
-            """
+        gr.Markdown("""
             # 🏃‍♂️ Stick-Gen: Text-to-Stick-Figure Animation
             Generate realistic stick figure animations from text prompts using Gestura AI's transformer model.
-            """
-        )
+            """)
 
         with gr.Row():
             with gr.Column():
@@ -137,14 +135,12 @@ def create_demo():
             outputs=[video_output, status_output],
         )
 
-        gr.Markdown(
-            """
+        gr.Markdown("""
             ### model details
             - **Architecture**: Transformer (Motion Planning) + Diffusion (Refinement)
             - **Training Data**: AMASS, HumanML3D, Synthetic
             - **License**: Apache 2.0
-            """
-        )
+            """)
 
     return demo
 

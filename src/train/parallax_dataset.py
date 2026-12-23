@@ -181,7 +181,14 @@ class MultimodalParallaxDataset(Dataset):
         text_prompt = sample.get("description") or ""
         environment_type = sample.get("environment_type") or "earth_normal"
 
-        return image_tensor, motion_frame, camera_pose, text_prompt, action_label, environment_type
+        return (
+            image_tensor,
+            motion_frame,
+            camera_pose,
+            text_prompt,
+            action_label,
+            environment_type,
+        )
 
     def _select_action_label(
         self, actions: Any, frame_idx: int, actor_idx: int
@@ -509,7 +516,9 @@ class MultimodalParallaxSequenceDataset(Dataset):
             image_sequence = self._load_image(frames[0]["image_path"]).unsqueeze(0)
         elif self.conditioning_mode == "random_frame":
             rand_idx = torch.randint(0, len(frames), (1,)).item()
-            image_sequence = self._load_image(frames[rand_idx]["image_path"]).unsqueeze(0)
+            image_sequence = self._load_image(frames[rand_idx]["image_path"]).unsqueeze(
+                0
+            )
         else:  # all_frames
             images = [self._load_image(f["image_path"]) for f in frames]
             image_sequence = torch.stack(images)  # [seq_len, 3, H, W]

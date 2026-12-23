@@ -11,7 +11,6 @@ from typing import Mapping
 
 import numpy as np
 
-
 # Mapping type used throughout the data pipeline for canonical joints
 CanonicalJoints2D = Mapping[str, np.ndarray]
 
@@ -276,53 +275,54 @@ def v3_segments_to_joints_2d(
 
 def clean_canonical_joints(joints: CanonicalJoints2D) -> CanonicalJoints2D:
     """Apply geometric fixes to canonical joints to ensure valid humanoid structure.
-    
+
     Performs the following cleaning operations:
     1. **Alignment**: Rotates the skeleton so the Spine (Pelvis->Neck) points Up (0, +Y).
     2. **Degeneracy Separation**: Forces coincident left/right joints (e.g. knees) apart.
     3. **Anthropometric Clamping**: Enforces strict limb length limits (Arm < 1.3x Torso, Leg < 1.5x Torso).
     4. **Head Rectification**: Ensures Head is strictly above the Neck.
-    
+
     Args:
         joints: Canonical joints dict [T, 2]
-        
+
     Returns:
         Cleaned joints dict [T, 2]
     """
     cleaned = {k: v.copy() for k, v in joints.items()}
-    
+
     # Helper for vector magnitude
-    def vec_len(v): return np.linalg.norm(v, axis=-1, keepdims=True)
-    
+    def vec_len(v):
+        return np.linalg.norm(v, axis=-1, keepdims=True)
+
     # --- 1. Alignment (Spine Upright) ---
     neck = cleaned["neck"]
     pelvis = cleaned["pelvis_center"]
-    
+
     dx = neck[:, 0] - pelvis[:, 0]
     dy = neck[:, 1] - pelvis[:, 1]
-    
+
     # Calculate rotation angle to bring spine to (0, 1) [Up]
     # Current angle in standard grid (0=Right, PI/2=Up)
     current_angles = np.arctan2(dy, dx)
     target_angle = np.pi / 2
     rotations = target_angle - current_angles
-    
+
     cos_r = np.cos(rotations)
     sin_r = np.sin(rotations)
-    
+
     # Rotate all joints around Pelvis
     for name in cleaned:
-        if name == "pelvis_center": 
+        if name == "pelvis_center":
             continue
-        
+
         # Relative to pelvis
         rel_x = cleaned[name][:, 0] - pelvis[:, 0]
         rel_y = cleaned[name][:, 1] - pelvis[:, 1]
-        
+
         # Apply rotation
         rot_x = rel_x * cos_r - rel_y * sin_r
         rot_y = rel_x * sin_r + rel_y * cos_r
-        
+
         # Restore position
         cleaned[name][:, 0] = pelvis[:, 0] + rot_x
         cleaned[name][:, 1] = pelvis[:, 1] + rot_y
@@ -331,7 +331,7 @@ def clean_canonical_joints(joints: CanonicalJoints2D) -> CanonicalJoints2D:
     # After rotation, dx should be ~0, dy should be positive
     neck = cleaned["neck"]
     pelvis = cleaned["pelvis_center"]
-    
+
     torso_vec = neck - pelvis
     torso_len = vec_len(torso_vec)
     # Safety floor
@@ -364,8 +364,12 @@ def clean_canonical_joints(joints: CanonicalJoints2D) -> CanonicalJoints2D:
 
         if np.any(mask_degenerate):
             # Compute center point of the collapsed pair
-            cx = (left_joint[mask_degenerate, 0] + right_joint[mask_degenerate, 0]) * 0.5
-            cy = (left_joint[mask_degenerate, 1] + right_joint[mask_degenerate, 1]) * 0.5
+            cx = (
+                left_joint[mask_degenerate, 0] + right_joint[mask_degenerate, 0]
+            ) * 0.5
+            cy = (
+                left_joint[mask_degenerate, 1] + right_joint[mask_degenerate, 1]
+            ) * 0.5
 
             # Force separation: left goes to -X, right goes to +X
             cleaned[left_name][mask_degenerate, 0] = cx - DEGENERACY_OFFSET
@@ -379,34 +383,35 @@ def clean_canonical_joints(joints: CanonicalJoints2D) -> CanonicalJoints2D:
     MAX_LEG_RATIO = 1.5
 
     def clamp_rel(joint_name, parent_name, ratio):
-        if joint_name not in cleaned or parent_name not in cleaned: return
+        if joint_name not in cleaned or parent_name not in cleaned:
+            return
         j = cleaned[joint_name]
         p = cleaned[parent_name]
-        
+
         limit_dist = safe_torso * ratio
         curr_dist = vec_len(j - p)
-        
+
         # Find violations
         mask_out = (curr_dist > limit_dist).flatten()
         if np.any(mask_out):
             scale = limit_dist[mask_out] / curr_dist[mask_out]
-            
+
             # Vector J->P
             vec = j[mask_out] - p[mask_out]
             scaled_vec = vec * scale
-            
+
             cleaned[joint_name][mask_out] = p[mask_out] + scaled_vec
 
     # Shoulders (relative to Neck)
     clamp_rel("l_shoulder", "neck", MAX_SHOULDER_RATIO)
     clamp_rel("r_shoulder", "neck", MAX_SHOULDER_RATIO)
-    
+
     # Arms (relative to Shoulders)
     clamp_rel("l_wrist", "l_shoulder", MAX_ARM_RATIO)
     clamp_rel("r_wrist", "r_shoulder", MAX_ARM_RATIO)
     clamp_rel("l_elbow", "l_shoulder", MAX_ARM_RATIO * 0.6)
     clamp_rel("r_elbow", "r_shoulder", MAX_ARM_RATIO * 0.6)
-    
+
     # Legs (relative to Hips)
     clamp_rel("l_ankle", "l_hip", MAX_LEG_RATIO)
     clamp_rel("r_ankle", "r_hip", MAX_LEG_RATIO)
@@ -417,37 +422,37 @@ def clean_canonical_joints(joints: CanonicalJoints2D) -> CanonicalJoints2D:
     # Ensure Head is above Neck
     head = cleaned["head_center"]
     neck = cleaned["neck"]
-    
+
     min_head_height = safe_torso * 0.2
-    
+
     # Axis alignment: Y is Up.
     # Condition: Head Y < Neck Y + min_height
     target_y = neck[:, 1] + min_head_height[:, 0]
-    mask_low_head = (head[:, 1] < target_y)
-    
+    mask_low_head = head[:, 1] < target_y
+
     if np.any(mask_low_head):
         # Snap head Y to minimum height
-        # Preserve X unless it's wandering wildly? 
+        # Preserve X unless it's wandering wildly?
         # For simplicity, just fix Y, keeping X allows 'looking down' (if X is correct)
         # But if head is in chest, X might be weird too.
         # Let's enforce Y and clamp X to be close to Neck X
-        
+
         cleaned["head_center"][mask_low_head, 1] = target_y[mask_low_head]
-        
+
         # Clamp X to Neck X +/- 0.3*Torso
         max_x_err = safe_torso[mask_low_head, 0] * 0.3
         hx = head[mask_low_head, 0]
         nx = neck[mask_low_head, 0]
         dx_head = hx - nx
-        
+
         clamp_mask = np.abs(dx_head) > max_x_err
         if np.any(clamp_mask):
-             # Hard snap X to neck X for extreme outliers
-             # Indices within mask_low_head
-             # This double masking is tricky in numpy.
-             # Simplified: just set X to Neck X for all low heads.
-             cleaned["head_center"][mask_low_head, 0] = nx
-    
+            # Hard snap X to neck X for extreme outliers
+            # Indices within mask_low_head
+            # This double masking is tricky in numpy.
+            # Simplified: just set X to Neck X for all low heads.
+            cleaned["head_center"][mask_low_head, 0] = nx
+
     return cleaned
 
 
@@ -474,9 +479,7 @@ def normalize_skeleton_height(
     required = {"pelvis_center", "head_center", "l_ankle", "r_ankle"}
     missing = sorted(required.difference(joints_2d.keys()))
     if missing:
-        raise KeyError(
-            f"Missing canonical joints for height normalization: {missing}"
-        )
+        raise KeyError(f"Missing canonical joints for height normalization: {missing}")
 
     pelvis = joints_2d["pelvis_center"]
     head = joints_2d["head_center"]
@@ -678,9 +681,7 @@ def add_pose_noise_v3(
     # In the canonical layout, pelvis_center is defined as the midpoint between
     # the left and right hip joints.
     if "l_hip" in noisy_joints and "r_hip" in noisy_joints:
-        pelvis_center = 0.5 * (
-            noisy_joints["l_hip"] + noisy_joints["r_hip"]
-        )
+        pelvis_center = 0.5 * (noisy_joints["l_hip"] + noisy_joints["r_hip"])
         noisy_joints["pelvis_center"] = pelvis_center.astype(np.float32, copy=False)
 
     flattened = segments.ndim == 2

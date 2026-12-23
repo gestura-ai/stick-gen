@@ -173,21 +173,17 @@ class MotionProfile:
         # Timing and rhythm
         frequency_multiplier: float = 1.0,  # Animation speed modifier
         time_quantization: float = 0.0,  # Quantize time to steps (0=smooth, 0.1=100ms steps)
-
         # Motion amplitude and style
         amplitude_modifier: float = 1.0,  # Scale of motion swings
         sway_amplitude: float = 1.0,  # Organic sway/breathing
         joint_noise: float = 0.0,  # Random jitter per frame
-
         # Proportions
         limb_length_scale: float = 1.0,  # Arm/leg length modifier
         torso_scale: float = 1.0,  # Torso length modifier
         stance_width: float = 1.0,  # Leg spread modifier
-
         # Posture
         forward_lean: float = 0.0,  # Forward tilt in radians
         crouch_factor: float = 0.0,  # Lower stance (0-1)
-
         # Interpolation style
         smoothness: float = 1.0,  # 1.0=smooth sinusoid, 0.0=stepped/mechanical
         phase_offset: float = 0.0,  # Offset between arm/leg phases
@@ -223,7 +219,6 @@ MOTION_PROFILES: dict[ActorType, MotionProfile] = {
         smoothness=1.0,
         phase_offset=0.0,
     ),
-
     # Robot: Mechanical, stepped, precise movements
     ActorType.ROBOT: MotionProfile(
         frequency_multiplier=0.8,  # Slightly slower, more deliberate
@@ -239,7 +234,6 @@ MOTION_PROFILES: dict[ActorType, MotionProfile] = {
         smoothness=0.3,  # Very stepped/mechanical
         phase_offset=0.05,  # Slight joint delay (servo lag)
     ),
-
     # Alien: Fluid but unusual, non-human rhythms
     ActorType.ALIEN: MotionProfile(
         frequency_multiplier=1.3,  # Slightly faster, unusual timing
@@ -255,7 +249,6 @@ MOTION_PROFILES: dict[ActorType, MotionProfile] = {
         smoothness=1.2,  # Extra smooth, almost floating
         phase_offset=0.15,  # Asymmetric arm-leg timing
     ),
-
     # Animal: Lower, forward-leaning, natural but non-humanoid
     ActorType.ANIMAL: MotionProfile(
         frequency_multiplier=1.4,  # Faster gait
@@ -281,6 +274,7 @@ def get_motion_profile(actor_type: ActorType) -> MotionProfile:
 
 class EnvironmentType(str, Enum):
     """Types of environments that affect physics and motion."""
+
     # Terrestrial
     EARTH_NORMAL = "earth_normal"
     GRASSLAND = "grassland"
@@ -370,6 +364,7 @@ class EnvironmentProfile:
     Physics and atmosphere parameters for different environments.
     These modify motion characteristics based on physical realism.
     """
+
     # Gravity effects
     gravity_scale: float = 1.0  # 0.16 (moon), 0.38 (mars), 1.0 (earth), 2.5 (high-g)
 
@@ -377,16 +372,22 @@ class EnvironmentProfile:
     friction: float = 1.0  # 0.1 (ice), 0.5 (wet), 1.0 (normal), 1.5 (sand/rough)
 
     # Atmosphere/medium resistance
-    air_resistance: float = 1.0  # 0.0 (vacuum), 0.7 (thin), 1.0 (normal), 3.0 (underwater)
+    air_resistance: float = (
+        1.0  # 0.0 (vacuum), 0.7 (thin), 1.0 (normal), 3.0 (underwater)
+    )
 
     # Buoyancy effect (vertical float tendency)
     buoyancy: float = 0.0  # 0.0 (normal), 0.5 (partial float), 1.0 (neutral buoyancy)
 
     # Movement speed modifier
-    movement_speed_scale: float = 1.0  # 0.5 (difficult terrain), 1.0 (normal), 1.2 (smooth)
+    movement_speed_scale: float = (
+        1.0  # 0.5 (difficult terrain), 1.0 (normal), 1.2 (smooth)
+    )
 
     # Step height (how high feet lift)
-    step_height_scale: float = 1.0  # 0.5 (smooth floor), 1.0 (normal), 2.0 (rocky/obstacles)
+    step_height_scale: float = (
+        1.0  # 0.5 (smooth floor), 1.0 (normal), 2.0 (rocky/obstacles)
+    )
 
     # Jump height modifier (combines with gravity)
     jump_height_scale: float = 1.0  # Based on gravity and surface
@@ -395,13 +396,17 @@ class EnvironmentProfile:
     landing_impact: float = 1.0  # 0.3 (soft/low-g), 1.0 (normal), 1.5 (hard surface)
 
     # Balance difficulty (affects sway and stability)
-    balance_difficulty: float = 1.0  # 0.5 (stable), 1.0 (normal), 2.0 (unstable/slippery)
+    balance_difficulty: float = (
+        1.0  # 0.5 (stable), 1.0 (normal), 2.0 (unstable/slippery)
+    )
 
     # Visibility modifier (affects looking around behavior)
     visibility: float = 1.0  # 0.3 (fog/dark), 1.0 (clear)
 
     # Temperature effect (affects movement energy)
-    temperature_modifier: float = 1.0  # 0.7 (cold/sluggish), 1.0 (normal), 1.1 (warm/energetic)
+    temperature_modifier: float = (
+        1.0  # 0.7 (cold/sluggish), 1.0 (normal), 1.1 (warm/energetic)
+    )
 
     # Wind effect (lateral movement influence)
     wind_strength: float = 0.0  # 0.0 (calm), 0.5 (breezy), 1.0 (strong wind)
@@ -421,19 +426,16 @@ class EnvironmentProfile:
 ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
     # === TERRESTRIAL ===
     EnvironmentType.EARTH_NORMAL: EnvironmentProfile(),  # Baseline
-
     EnvironmentType.GRASSLAND: EnvironmentProfile(
         friction=0.9,
         step_height_scale=1.1,
     ),
-
     EnvironmentType.FOREST: EnvironmentProfile(
         friction=0.85,
         movement_speed_scale=0.85,
         step_height_scale=1.3,  # Roots, uneven ground
         visibility=0.7,
     ),
-
     EnvironmentType.DESERT: EnvironmentProfile(
         friction=0.6,  # Sand shifts
         movement_speed_scale=0.75,
@@ -441,14 +443,12 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         temperature_modifier=0.85,  # Heat exhaustion
         visibility=0.9,
     ),
-
     EnvironmentType.BEACH: EnvironmentProfile(
         friction=0.5,  # Wet sand
         movement_speed_scale=0.8,
         step_height_scale=1.2,
         wind_strength=0.3,
     ),
-
     EnvironmentType.MOUNTAIN: EnvironmentProfile(
         air_resistance=0.7,  # Thin air
         movement_speed_scale=0.7,
@@ -458,7 +458,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         slope_angle=0.3,  # ~17 degrees
         temperature_modifier=0.8,
     ),
-
     EnvironmentType.ARCTIC: EnvironmentProfile(
         friction=0.15,  # Ice
         movement_speed_scale=0.6,
@@ -467,7 +466,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         temperature_modifier=0.6,
         wind_strength=0.5,
     ),
-
     EnvironmentType.JUNGLE: EnvironmentProfile(
         friction=0.7,  # Humid, muddy
         air_resistance=1.2,  # Dense vegetation
@@ -476,7 +474,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         visibility=0.5,
         temperature_modifier=0.9,
     ),
-
     EnvironmentType.SWAMP: EnvironmentProfile(
         friction=0.4,
         movement_speed_scale=0.5,
@@ -484,14 +481,12 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         balance_difficulty=1.5,
         visibility=0.6,
     ),
-
     EnvironmentType.CAVE: EnvironmentProfile(
         movement_speed_scale=0.8,
         step_height_scale=1.4,
         visibility=0.3,
         ambient_noise=0.2,
     ),
-
     EnvironmentType.VOLCANO: EnvironmentProfile(
         friction=0.8,
         movement_speed_scale=0.7,
@@ -500,7 +495,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         visibility=0.6,  # Smoke
         ambient_noise=0.8,
     ),
-
     # === URBAN ===
     EnvironmentType.CITY_STREET: EnvironmentProfile(
         friction=1.1,  # Concrete
@@ -508,40 +502,34 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         crowd_density=0.4,
         ambient_noise=0.7,
     ),
-
     EnvironmentType.CITY_PARK: EnvironmentProfile(
         friction=0.95,
         step_height_scale=1.1,
         crowd_density=0.2,
         ambient_noise=0.4,
     ),
-
     EnvironmentType.ROOFTOP: EnvironmentProfile(
         wind_strength=0.6,
         balance_difficulty=1.2,
         visibility=1.0,
     ),
-
     EnvironmentType.ALLEY: EnvironmentProfile(
         visibility=0.6,
         crowd_density=0.1,
         ambient_noise=0.3,
     ),
-
     EnvironmentType.SUBWAY: EnvironmentProfile(
         friction=1.0,
         visibility=0.7,
         crowd_density=0.6,
         ambient_noise=0.9,
     ),
-
     EnvironmentType.MALL: EnvironmentProfile(
         friction=1.1,  # Smooth floors
         movement_speed_scale=1.1,
         crowd_density=0.5,
         ambient_noise=0.6,
     ),
-
     # === INDOOR ===
     EnvironmentType.OFFICE: EnvironmentProfile(
         friction=1.0,
@@ -549,67 +537,57 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         crowd_density=0.3,
         ambient_noise=0.3,
     ),
-
     EnvironmentType.GYM: EnvironmentProfile(
         friction=1.2,  # Rubber mats
         movement_speed_scale=1.1,
         jump_height_scale=1.1,
         ambient_noise=0.6,
     ),
-
     EnvironmentType.MUSEUM: EnvironmentProfile(
         friction=1.1,
         movement_speed_scale=0.7,  # Walking slowly
         ambient_noise=0.2,
     ),
-
     EnvironmentType.RESTAURANT: EnvironmentProfile(
         friction=1.0,
         movement_speed_scale=0.8,
         crowd_density=0.4,
         ambient_noise=0.5,
     ),
-
     EnvironmentType.THEATER: EnvironmentProfile(
         friction=1.0,
         movement_speed_scale=0.7,
         visibility=0.4,
         ambient_noise=0.1,
     ),
-
     EnvironmentType.LIBRARY: EnvironmentProfile(
         friction=1.0,
         movement_speed_scale=0.6,
         ambient_noise=0.1,
     ),
-
     EnvironmentType.HOSPITAL: EnvironmentProfile(
         friction=1.1,
         movement_speed_scale=0.8,
         ambient_noise=0.3,
     ),
-
     EnvironmentType.FACTORY: EnvironmentProfile(
         friction=1.0,
         movement_speed_scale=0.9,
         step_height_scale=1.2,
         ambient_noise=0.9,
     ),
-
     EnvironmentType.WAREHOUSE: EnvironmentProfile(
         friction=1.0,
         step_height_scale=1.3,
         visibility=0.7,
         ambient_noise=0.4,
     ),
-
     EnvironmentType.CLASSROOM: EnvironmentProfile(
         friction=1.0,
         movement_speed_scale=0.8,
         crowd_density=0.5,
         ambient_noise=0.4,
     ),
-
     # === AQUATIC ===
     EnvironmentType.UNDERWATER: EnvironmentProfile(
         gravity_scale=0.1,  # Near-neutral buoyancy
@@ -623,7 +601,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         balance_difficulty=0.5,  # Easier to balance in water
         visibility=0.5,
     ),
-
     EnvironmentType.OCEAN_SURFACE: EnvironmentProfile(
         gravity_scale=0.8,
         friction=0.2,
@@ -632,7 +609,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         balance_difficulty=1.8,  # Waves
         wind_strength=0.4,
     ),
-
     EnvironmentType.RIVER: EnvironmentProfile(
         gravity_scale=0.9,
         friction=0.4,
@@ -641,7 +617,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         movement_speed_scale=0.6,
         balance_difficulty=1.5,
     ),
-
     EnvironmentType.LAKE: EnvironmentProfile(
         gravity_scale=0.85,
         friction=0.3,
@@ -649,7 +624,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         movement_speed_scale=0.55,
         balance_difficulty=1.2,
     ),
-
     EnvironmentType.POOL: EnvironmentProfile(
         gravity_scale=0.2,
         friction=0.25,
@@ -658,7 +632,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         movement_speed_scale=0.45,
         landing_impact=0.3,
     ),
-
     # === SPACE/SCI-FI ===
     EnvironmentType.SPACE_VACUUM: EnvironmentProfile(
         gravity_scale=0.0,  # Zero-G
@@ -670,7 +643,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         landing_impact=0.0,
         balance_difficulty=0.3,
     ),
-
     EnvironmentType.MOON: EnvironmentProfile(
         gravity_scale=0.16,
         friction=0.5,  # Regolith
@@ -680,7 +652,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         jump_height_scale=6.0,
         landing_impact=0.3,
     ),
-
     EnvironmentType.MARS: EnvironmentProfile(
         gravity_scale=0.38,
         friction=0.6,
@@ -691,7 +662,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         landing_impact=0.5,
         wind_strength=0.2,  # Dust storms
     ),
-
     EnvironmentType.ASTEROID: EnvironmentProfile(
         gravity_scale=0.05,
         friction=0.4,
@@ -701,14 +671,12 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         jump_height_scale=10.0,
         balance_difficulty=2.0,
     ),
-
     EnvironmentType.SPACESHIP_INTERIOR: EnvironmentProfile(
         gravity_scale=1.0,  # Artificial gravity
         friction=1.0,
         movement_speed_scale=0.9,
         ambient_noise=0.4,
     ),
-
     EnvironmentType.SPACE_STATION: EnvironmentProfile(
         gravity_scale=0.8,  # Partial artificial gravity
         friction=1.0,
@@ -716,7 +684,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         step_height_scale=1.2,
         ambient_noise=0.3,
     ),
-
     EnvironmentType.ALIEN_PLANET_LOW_G: EnvironmentProfile(
         gravity_scale=0.3,
         friction=0.7,
@@ -726,7 +693,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         jump_height_scale=3.3,
         visibility=0.8,
     ),
-
     EnvironmentType.ALIEN_PLANET_HIGH_G: EnvironmentProfile(
         gravity_scale=2.5,
         friction=1.2,
@@ -737,7 +703,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         landing_impact=2.0,
         balance_difficulty=1.5,
     ),
-
     # === FANTASY ===
     EnvironmentType.CASTLE: EnvironmentProfile(
         friction=1.0,
@@ -745,7 +710,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         visibility=0.7,
         ambient_noise=0.3,
     ),
-
     EnvironmentType.DUNGEON: EnvironmentProfile(
         friction=0.8,
         movement_speed_scale=0.75,
@@ -753,7 +717,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         visibility=0.2,
         ambient_noise=0.2,
     ),
-
     EnvironmentType.ENCHANTED_FOREST: EnvironmentProfile(
         gravity_scale=0.9,  # Slight magical lift
         friction=0.85,
@@ -761,7 +724,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         step_height_scale=1.2,
         visibility=0.6,
     ),
-
     EnvironmentType.CLOUD_REALM: EnvironmentProfile(
         gravity_scale=0.4,
         friction=0.3,
@@ -772,7 +734,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         landing_impact=0.3,
         visibility=0.8,
     ),
-
     EnvironmentType.LAVA_REALM: EnvironmentProfile(
         friction=1.0,
         movement_speed_scale=0.6,
@@ -781,7 +742,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         visibility=0.7,
         ambient_noise=0.8,
     ),
-
     EnvironmentType.ICE_REALM: EnvironmentProfile(
         friction=0.1,
         movement_speed_scale=0.5,
@@ -789,7 +749,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         temperature_modifier=0.5,
         visibility=0.9,
     ),
-
     # === WEATHER CONDITIONS ===
     EnvironmentType.RAINY: EnvironmentProfile(
         friction=0.6,
@@ -797,7 +756,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         visibility=0.6,
         wind_strength=0.2,
     ),
-
     EnvironmentType.SNOWY: EnvironmentProfile(
         friction=0.4,
         movement_speed_scale=0.7,
@@ -805,18 +763,15 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         visibility=0.5,
         temperature_modifier=0.7,
     ),
-
     EnvironmentType.WINDY: EnvironmentProfile(
         wind_strength=0.8,
         balance_difficulty=1.4,
         movement_speed_scale=0.85,
     ),
-
     EnvironmentType.FOGGY: EnvironmentProfile(
         visibility=0.2,
         movement_speed_scale=0.8,
     ),
-
     EnvironmentType.STORMY: EnvironmentProfile(
         friction=0.5,
         movement_speed_scale=0.6,
@@ -825,7 +780,6 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         balance_difficulty=1.8,
         ambient_noise=1.0,
     ),
-
     # === SPORTS/ACTIVITY VENUES ===
     EnvironmentType.STADIUM: EnvironmentProfile(
         friction=1.0,
@@ -833,40 +787,34 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         crowd_density=0.7,
         ambient_noise=0.9,
     ),
-
     EnvironmentType.ARENA: EnvironmentProfile(
         friction=1.1,
         movement_speed_scale=1.0,
         crowd_density=0.6,
         ambient_noise=0.8,
     ),
-
     EnvironmentType.RINK: EnvironmentProfile(
         friction=0.08,  # Ice
         movement_speed_scale=1.2,  # Gliding
         balance_difficulty=2.0,
         crowd_density=0.3,
     ),
-
     EnvironmentType.COURT: EnvironmentProfile(
         friction=1.2,  # Hardwood
         movement_speed_scale=1.1,
         jump_height_scale=1.1,
         crowd_density=0.3,
     ),
-
     EnvironmentType.TRACK: EnvironmentProfile(
         friction=1.3,  # Rubberized
         movement_speed_scale=1.2,
         crowd_density=0.2,
     ),
-
     EnvironmentType.FIELD: EnvironmentProfile(
         friction=0.9,
         step_height_scale=1.1,
         crowd_density=0.1,
     ),
-
     # === SOCIAL ===
     EnvironmentType.CONCERT: EnvironmentProfile(
         movement_speed_scale=0.7,
@@ -874,40 +822,34 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
         ambient_noise=1.0,
         visibility=0.6,
     ),
-
     EnvironmentType.PARTY: EnvironmentProfile(
         movement_speed_scale=0.9,
         crowd_density=0.6,
         ambient_noise=0.8,
         visibility=0.7,
     ),
-
     EnvironmentType.WEDDING: EnvironmentProfile(
         movement_speed_scale=0.7,
         crowd_density=0.5,
         ambient_noise=0.4,
     ),
-
     EnvironmentType.MARKET: EnvironmentProfile(
         movement_speed_scale=0.75,
         crowd_density=0.7,
         ambient_noise=0.7,
         step_height_scale=1.2,
     ),
-
     EnvironmentType.FESTIVAL: EnvironmentProfile(
         movement_speed_scale=0.8,
         crowd_density=0.8,
         ambient_noise=0.9,
     ),
-
     EnvironmentType.PROTEST: EnvironmentProfile(
         movement_speed_scale=0.6,
         crowd_density=0.9,
         ambient_noise=1.0,
         balance_difficulty=1.2,
     ),
-
     EnvironmentType.PARADE: EnvironmentProfile(
         movement_speed_scale=0.8,
         crowd_density=0.7,
@@ -918,7 +860,9 @@ ENVIRONMENT_PROFILES: dict[EnvironmentType, EnvironmentProfile] = {
 
 def get_environment_profile(env_type: EnvironmentType) -> EnvironmentProfile:
     """Get the environment profile for an environment type."""
-    return ENVIRONMENT_PROFILES.get(env_type, ENVIRONMENT_PROFILES[EnvironmentType.EARTH_NORMAL])
+    return ENVIRONMENT_PROFILES.get(
+        env_type, ENVIRONMENT_PROFILES[EnvironmentType.EARTH_NORMAL]
+    )
 
 
 def combine_environment_profiles(
@@ -945,7 +889,11 @@ def combine_environment_profiles(
         visibility=min(base.visibility, weather.visibility),
         temperature_modifier=base.temperature_modifier * weather.temperature_modifier,
         wind_strength=max(base.wind_strength, weather.wind_strength),
-        wind_direction=weather.wind_direction if weather.wind_strength > base.wind_strength else base.wind_direction,
+        wind_direction=(
+            weather.wind_direction
+            if weather.wind_strength > base.wind_strength
+            else base.wind_direction
+        ),
         slope_angle=base.slope_angle,
         crowd_density=base.crowd_density,
         ambient_noise=max(base.ambient_noise, weather.ambient_noise),
@@ -1330,24 +1278,24 @@ class EnhancedSampleMetadata(BaseModel):
 
 
 class MotionSample(BaseModel):
-	"""Canonical v3 motion sample for a single actor sequence.
+    """Canonical v3 motion sample for a single actor sequence.
 
-	Motion is encoded using the v3 12-segment stick-figure schema with
-	48 floats per frame representing 12 segments of the form
-	[x1, y1, x2, y2].
-	"""
+    Motion is encoded using the v3 12-segment stick-figure schema with
+    48 floats per frame representing 12 segments of the form
+    [x1, y1, x2, y2].
+    """
 
-	model_config = ConfigDict(arbitrary_types_allowed=True)
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
-	motion: torch.Tensor
-	physics: torch.Tensor | None = None
-	actions: torch.Tensor | None = None
-	camera: torch.Tensor | None = None
-	description: str
-	source: str
-	meta: dict[str, Any]
-	enhanced_meta: EnhancedSampleMetadata | None = None
+    motion: torch.Tensor
+    physics: torch.Tensor | None = None
+    actions: torch.Tensor | None = None
+    camera: torch.Tensor | None = None
+    description: str
+    source: str
+    meta: dict[str, Any]
+    enhanced_meta: EnhancedSampleMetadata | None = None
 
-	# Schema metadata for downstream consumers (exporter, renderer, models)
-	skeleton_type: str = "stick_figure_12_segment_v3"
-	input_dim: int = 48
+    # Schema metadata for downstream consumers (exporter, renderer, models)
+    skeleton_type: str = "stick_figure_12_segment_v3"
+    input_dim: int = 48
