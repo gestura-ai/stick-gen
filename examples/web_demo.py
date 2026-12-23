@@ -61,13 +61,11 @@ def generate_animation(prompt, style, camera_mode, use_llm):
 
 # Define UI
 with gr.Blocks(title="Stick-Gen Studio", theme=gr.themes.Soft()) as demo:
-    gr.Markdown(
-        """
+    gr.Markdown("""
         # 🏃‍♂️ Stick-Gen Studio
         ### Text-to-Stick-Figure Animation
         Generates realistic 10-second stick figure animations from natural language.
-        """
-    )
+        """)
 
     with gr.Row():
         with gr.Column(scale=1):

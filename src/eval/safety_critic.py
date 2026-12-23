@@ -71,12 +71,20 @@ class SafetyCriticResult:
 # These adjust thresholds based on environment physics characteristics
 SAFETY_ENVIRONMENT_MULTIPLIERS = {
     # Low gravity environments - different expectations
-    "space_vacuum": {"velocity": 0.5, "acceleration": 0.3, "ground_y": -10.0},  # No ground in space
+    "space_vacuum": {
+        "velocity": 0.5,
+        "acceleration": 0.3,
+        "ground_y": -10.0,
+    },  # No ground in space
     "moon": {"velocity": 1.5, "acceleration": 0.5, "ground_y": -0.1},
     "mars": {"velocity": 1.3, "acceleration": 0.7, "ground_y": -0.1},
     "asteroid": {"velocity": 0.5, "acceleration": 0.3, "ground_y": -10.0},
     "alien_planet_low_g": {"velocity": 1.5, "acceleration": 0.5, "ground_y": -0.1},
-    "cloud_realm": {"velocity": 0.6, "acceleration": 0.4, "ground_y": -10.0},  # Floating
+    "cloud_realm": {
+        "velocity": 0.6,
+        "acceleration": 0.4,
+        "ground_y": -10.0,
+    },  # Floating
     # Underwater - slow movement, no ground constraint
     "underwater": {"velocity": 0.4, "acceleration": 0.4, "ground_y": -10.0},
     "ocean_surface": {"velocity": 0.6, "acceleration": 0.5, "ground_y": -10.0},
@@ -151,8 +159,12 @@ class SafetyCriticConfig:
         if environment_type and environment_type in SAFETY_ENVIRONMENT_MULTIPLIERS:
             mult = SAFETY_ENVIRONMENT_MULTIPLIERS[environment_type]
             self.max_velocity = self._base_max_velocity * mult.get("velocity", 1.0)
-            self.max_acceleration = self._base_max_acceleration * mult.get("acceleration", 1.0)
-            self.ground_y_threshold = mult.get("ground_y", self._base_ground_y_threshold)
+            self.max_acceleration = self._base_max_acceleration * mult.get(
+                "acceleration", 1.0
+            )
+            self.ground_y_threshold = mult.get(
+                "ground_y", self._base_ground_y_threshold
+            )
         else:
             self.max_velocity = self._base_max_velocity
             self.max_acceleration = self._base_max_acceleration

@@ -454,9 +454,7 @@ def compute_synthetic_artifact_score(motion: torch.Tensor) -> dict[str, float]:
     # ankle-drift metric during stance frames. For other dimensionalities the
     # score is 0 and does not affect legacy behaviour.
     foot_skate_score, foot_contact_ratio = _compute_v3_foot_skate_metrics(m)
-    foot_penalty = (
-        min(foot_skate_score * 5.0, 1.0) if foot_contact_ratio > 0.0 else 0.0
-    )
+    foot_penalty = min(foot_skate_score * 5.0, 1.0) if foot_contact_ratio > 0.0 else 0.0
 
     # --- Overall Artifact Score ---
     # Weighted combination (lower is better). For legacy 20D motion we keep the

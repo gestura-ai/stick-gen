@@ -24,16 +24,25 @@ from .schema import (
     get_motion_profile,
 )
 
-
 # Environment-specific visual configurations for rendering
 ENVIRONMENT_VISUAL_CONFIGS = {
     # Format: (background_color, tint_color, tint_alpha, particle_type)
     # particle_type: None, "rain", "snow", "bubbles", "stars", "ash", "leaves", "sand"
     "earth_normal": ("#f0f8ff", None, 0.0, None),  # Light sky blue, no tint
-    "underwater": ("#001a33", "#0066cc", 0.15, "bubbles"),  # Deep blue with bubble particles
+    "underwater": (
+        "#001a33",
+        "#0066cc",
+        0.15,
+        "bubbles",
+    ),  # Deep blue with bubble particles
     "space": ("#000000", "#0a0a20", 0.1, "stars"),  # Black with star particles
     "moon": ("#1a1a1a", "#404040", 0.1, None),  # Dark gray lunar surface
-    "forest": ("#1a3d1a", "#228b22", 0.08, "leaves"),  # Forest green with falling leaves
+    "forest": (
+        "#1a3d1a",
+        "#228b22",
+        0.08,
+        "leaves",
+    ),  # Forest green with falling leaves
     "desert": ("#f4a460", "#daa520", 0.1, "sand"),  # Sandy with sand particles
     "arctic": ("#e0f0ff", "#ffffff", 0.15, "snow"),  # Ice white with snow
     "volcanic": ("#1a0a0a", "#ff4500", 0.12, "ash"),  # Dark with orange glow and ash
@@ -109,7 +118,9 @@ class StickFigure:
         # Actor-type-specific motion profile
         self.motion_profile: MotionProfile = get_motion_profile(self.actor_type)
         self._last_quantized_t = 0.0  # For time quantization
-        self._rng = np.random.default_rng(hash(actor.id) % (2**31))  # Deterministic noise
+        self._rng = np.random.default_rng(
+            hash(actor.id) % (2**31)
+        )  # Deterministic noise
 
         # Environment physics profile (combines base environment + optional weather)
         base_env = get_environment_profile(environment_type)
@@ -147,8 +158,7 @@ class StickFigure:
         """Get random noise for mechanical jitter."""
         if self.motion_profile.joint_noise > 0:
             return self._rng.uniform(
-                -self.motion_profile.joint_noise,
-                self.motion_profile.joint_noise
+                -self.motion_profile.joint_noise, self.motion_profile.joint_noise
             )
         return 0.0
 
@@ -169,7 +179,15 @@ class StickFigure:
         # Temperature affects energy
         temp_effect = env.temperature_modifier
 
-        return base_speed * actor_freq * env_speed * friction_effect * air_effect * crowd_effect * temp_effect
+        return (
+            base_speed
+            * actor_freq
+            * env_speed
+            * friction_effect
+            * air_effect
+            * crowd_effect
+            * temp_effect
+        )
 
     def _get_effective_step_height(self, base_height: float) -> float:
         """Apply environment modifiers to step/leg lift height."""
@@ -255,7 +273,11 @@ class StickFigure:
         # Apply slope lean (lean into uphill)
         slope_lean = np.sin(env.slope_angle) * 0.2
 
-        if abs(total_x_offset) > 0.001 or abs(total_y_offset) > 0.001 or abs(slope_lean) > 0.001:
+        if (
+            abs(total_x_offset) > 0.001
+            or abs(total_y_offset) > 0.001
+            or abs(slope_lean) > 0.001
+        ):
             # Apply offsets to all line endpoints
             offset = np.array([total_x_offset + slope_lean, total_y_offset])
             adjusted_lines = []
@@ -304,7 +326,7 @@ class StickFigure:
 
                 # Apply friction-based sliding (ice, wet surfaces)
                 slide_factor = self._get_friction_slide()
-                if slide_factor > 0 and hasattr(self, '_last_velocity'):
+                if slide_factor > 0 and hasattr(self, "_last_velocity"):
                     # Continue sliding in previous direction
                     slide_decay = 0.95  # Gradual slowdown
                     self._last_velocity *= slide_decay
@@ -596,9 +618,7 @@ class StickFigure:
 
         return lines, head
 
-    def _apply_motion_profile_to_pose(
-        self, lines: list, hip: np.ndarray
-    ) -> list:
+    def _apply_motion_profile_to_pose(self, lines: list, hip: np.ndarray) -> list:
         """
         Apply actor-type-specific motion modifiers to the pose.
 
@@ -611,8 +631,12 @@ class StickFigure:
         mp = self.motion_profile
 
         # Skip if all modifiers are at baseline
-        if (mp.limb_length_scale == 1.0 and mp.stance_width == 1.0 and
-            mp.amplitude_modifier == 1.0 and mp.joint_noise == 0.0):
+        if (
+            mp.limb_length_scale == 1.0
+            and mp.stance_width == 1.0
+            and mp.amplitude_modifier == 1.0
+            and mp.joint_noise == 0.0
+        ):
             return lines
 
         modified_lines = []
@@ -622,8 +646,8 @@ class StickFigure:
             new_end = end.copy()
 
             # Lines 1-2 are legs (hip to feet), lines 3-4 are arms
-            is_leg = (i == 1 or i == 2)
-            is_arm = (i == 3 or i == 4)
+            is_leg = i == 1 or i == 2
+            is_arm = i == 3 or i == 4
 
             if is_leg or is_arm:
                 # Calculate limb vector from hip/neck
@@ -1684,15 +1708,23 @@ class Renderer:
 
     def _get_environment_visuals(self, env_type: EnvironmentType, weather_type=None):
         """Get visual configuration for environment type."""
-        env_name = env_type.value if hasattr(env_type, 'value') else str(env_type)
-        config = ENVIRONMENT_VISUAL_CONFIGS.get(env_name, ENVIRONMENT_VISUAL_CONFIGS["earth_normal"])
+        env_name = env_type.value if hasattr(env_type, "value") else str(env_type)
+        config = ENVIRONMENT_VISUAL_CONFIGS.get(
+            env_name, ENVIRONMENT_VISUAL_CONFIGS["earth_normal"]
+        )
         bg_color, tint_color, tint_alpha, particle_type = config
 
         # Override with weather if specified
         if weather_type:
-            weather_name = weather_type.value if hasattr(weather_type, 'value') else str(weather_type)
+            weather_name = (
+                weather_type.value
+                if hasattr(weather_type, "value")
+                else str(weather_type)
+            )
             if weather_name in ENVIRONMENT_VISUAL_CONFIGS:
-                _, w_tint, w_alpha, w_particles = ENVIRONMENT_VISUAL_CONFIGS[weather_name]
+                _, w_tint, w_alpha, w_particles = ENVIRONMENT_VISUAL_CONFIGS[
+                    weather_name
+                ]
                 if w_tint:
                     tint_color = w_tint
                     tint_alpha = max(tint_alpha, w_alpha)
@@ -1701,12 +1733,18 @@ class Renderer:
 
         return bg_color, tint_color, tint_alpha, particle_type
 
-    def _draw_environment_tint(self, tint_color: str, tint_alpha: float, xmin, xmax, ymin, ymax):
+    def _draw_environment_tint(
+        self, tint_color: str, tint_alpha: float, xmin, xmax, ymin, ymax
+    ):
         """Draw a semi-transparent color overlay for environment tinting."""
         if tint_color and tint_alpha > 0:
             tint_rect = patches.Rectangle(
-                (xmin, ymin), xmax - xmin, ymax - ymin,
-                facecolor=tint_color, alpha=tint_alpha, zorder=100
+                (xmin, ymin),
+                xmax - xmin,
+                ymax - ymin,
+                facecolor=tint_color,
+                alpha=tint_alpha,
+                zorder=100,
             )
             self.ax.add_patch(tint_rect)
 
@@ -1723,23 +1761,40 @@ class Renderer:
                 x = rng.uniform(xmin, xmax)
                 y_start = rng.uniform(ymin, ymax)
                 length = rng.uniform(0.2, 0.5)
-                self.ax.plot([x, x - 0.05], [y_start, y_start - length],
-                           color='#6699cc', alpha=0.4, linewidth=1, zorder=90)
+                self.ax.plot(
+                    [x, x - 0.05],
+                    [y_start, y_start - length],
+                    color="#6699cc",
+                    alpha=0.4,
+                    linewidth=1,
+                    zorder=90,
+                )
 
         elif particle_type == "snow":
             for _ in range(num_particles):
                 x = rng.uniform(xmin, xmax)
                 y = rng.uniform(ymin, ymax)
                 size = rng.uniform(0.02, 0.08)
-                self.ax.add_patch(patches.Circle((x, y), size, color='white', alpha=0.7, zorder=90))
+                self.ax.add_patch(
+                    patches.Circle((x, y), size, color="white", alpha=0.7, zorder=90)
+                )
 
         elif particle_type == "bubbles":
             for _ in range(num_particles // 2):
                 x = rng.uniform(xmin, xmax)
                 y = rng.uniform(ymin, ymax)
                 size = rng.uniform(0.03, 0.1)
-                self.ax.add_patch(patches.Circle((x, y), size, facecolor='none',
-                                                edgecolor='#66ccff', alpha=0.5, linewidth=1, zorder=90))
+                self.ax.add_patch(
+                    patches.Circle(
+                        (x, y),
+                        size,
+                        facecolor="none",
+                        edgecolor="#66ccff",
+                        alpha=0.5,
+                        linewidth=1,
+                        zorder=90,
+                    )
+                )
 
         elif particle_type == "stars":
             for _ in range(num_particles):
@@ -1747,7 +1802,9 @@ class Renderer:
                 y = rng.uniform(ymin, ymax)
                 size = rng.uniform(0.01, 0.04)
                 alpha = rng.uniform(0.3, 1.0)
-                self.ax.add_patch(patches.Circle((x, y), size, color='white', alpha=alpha, zorder=5))
+                self.ax.add_patch(
+                    patches.Circle((x, y), size, color="white", alpha=alpha, zorder=5)
+                )
 
         elif particle_type == "ash":
             for _ in range(num_particles // 2):
@@ -1755,22 +1812,28 @@ class Renderer:
                 y = rng.uniform(ymin, ymax)
                 size = rng.uniform(0.02, 0.06)
                 gray = rng.uniform(0.3, 0.6)
-                self.ax.add_patch(patches.Circle((x, y), size, color=str(gray), alpha=0.6, zorder=90))
+                self.ax.add_patch(
+                    patches.Circle((x, y), size, color=str(gray), alpha=0.6, zorder=90)
+                )
 
         elif particle_type == "leaves":
             for _ in range(num_particles // 3):
                 x = rng.uniform(xmin, xmax)
                 y = rng.uniform(ymin, ymax)
                 size = rng.uniform(0.03, 0.08)
-                color = rng.choice(['#228b22', '#32cd32', '#6b8e23', '#8b4513'])
-                self.ax.add_patch(patches.Circle((x, y), size, color=color, alpha=0.6, zorder=90))
+                color = rng.choice(["#228b22", "#32cd32", "#6b8e23", "#8b4513"])
+                self.ax.add_patch(
+                    patches.Circle((x, y), size, color=color, alpha=0.6, zorder=90)
+                )
 
         elif particle_type == "sand":
             for _ in range(num_particles):
                 x = rng.uniform(xmin, xmax)
                 y = rng.uniform(ymin, ymax)
                 size = rng.uniform(0.01, 0.03)
-                self.ax.add_patch(patches.Circle((x, y), size, color='#daa520', alpha=0.4, zorder=90))
+                self.ax.add_patch(
+                    patches.Circle((x, y), size, color="#daa520", alpha=0.4, zorder=90)
+                )
 
     def render_scene(
         self,
@@ -1780,8 +1843,8 @@ class Renderer:
         cinematic: bool = False,
     ):
         # Get environment info from scene
-        env_type = getattr(scene, 'environment_type', EnvironmentType.EARTH_NORMAL)
-        weather_type = getattr(scene, 'weather_type', None)
+        env_type = getattr(scene, "environment_type", EnvironmentType.EARTH_NORMAL)
+        weather_type = getattr(scene, "weather_type", None)
 
         # Get environment-specific visual configuration
         bg_color, tint_color, tint_alpha, particle_type = self._get_environment_visuals(
@@ -1790,7 +1853,9 @@ class Renderer:
 
         if cinematic:
             actors = [
-                CinematicRenderer(a, environment_type=env_type, weather_type=weather_type)
+                CinematicRenderer(
+                    a, environment_type=env_type, weather_type=weather_type
+                )
                 for a in scene.actors
             ]
         else:

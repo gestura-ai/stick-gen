@@ -35,6 +35,7 @@ import torch
 
 class ConverterStatus(Enum):
     """Status of a dataset converter."""
+
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -45,12 +46,15 @@ class ConverterStatus(Enum):
 @dataclass
 class ConverterConfig:
     """Configuration for a single dataset converter."""
+
     name: str
     module: str  # e.g., "src.data_gen.convert_humanml3d"
     function: str  # e.g., "convert_humanml3d"
     input_dir: str  # Input directory path
     output_path: str  # Output .pt file path
-    dependencies: list[str] = field(default_factory=list)  # Other converters this depends on
+    dependencies: list[str] = field(
+        default_factory=list
+    )  # Other converters this depends on
     required: bool = True  # If False, skip if input doesn't exist
     kwargs: dict[str, Any] = field(default_factory=dict)  # Extra kwargs for converter
     priority: int = 0  # Higher = runs earlier (for independent converters)
@@ -60,12 +64,13 @@ class ConverterConfig:
 @dataclass
 class PipelineProgress:
     """Tracks progress of the entire pipeline."""
+
     started_at: str = ""
     converters: dict[str, ConverterStatus] = field(default_factory=dict)
     converter_times: dict[str, float] = field(default_factory=dict)  # Seconds
     errors: dict[str, str] = field(default_factory=dict)
     last_checkpoint: str = ""
-    
+
     def to_dict(self) -> dict:
         return {
             "started_at": self.started_at,
@@ -74,7 +79,7 @@ class PipelineProgress:
             "errors": self.errors,
             "last_checkpoint": self.last_checkpoint,
         }
-    
+
     @classmethod
     def from_dict(cls, d: dict) -> "PipelineProgress":
         progress = cls()
@@ -86,11 +91,11 @@ class PipelineProgress:
         progress.errors = d.get("errors", {})
         progress.last_checkpoint = d.get("last_checkpoint", "")
         return progress
-    
+
     def save(self, path: str) -> None:
         with open(path, "w") as f:
             json.dump(self.to_dict(), f, indent=2)
-    
+
     @classmethod
     def load(cls, path: str) -> Optional["PipelineProgress"]:
         if os.path.exists(path):
@@ -125,7 +130,9 @@ def _find_data_dir(data_root: str, *candidates: str) -> str:
     return os.path.join(data_root, candidates[0])
 
 
-def get_default_converters(data_root: str, output_root: str, smpl_path: str) -> list[ConverterConfig]:
+def get_default_converters(
+    data_root: str, output_root: str, smpl_path: str
+) -> list[ConverterConfig]:
     """Get default converter configurations for all supported datasets.
 
     Supports multiple directory naming conventions for each dataset.
@@ -185,7 +192,11 @@ def get_default_converters(data_root: str, output_root: str, smpl_path: str) -> 
             module="src.data_gen.convert_interhuman",
             function="convert_interhuman",
             input_dir=_find_data_dir(
-                data_root, "InterHuman Dataset", "interhuman", "InterHuman", "inter_human"
+                data_root,
+                "InterHuman Dataset",
+                "interhuman",
+                "InterHuman",
+                "inter_human",
             ),
             output_path=os.path.join(output_root, "canonical", "interhuman.pt"),
             kwargs={},
@@ -217,7 +228,9 @@ def get_default_converters(data_root: str, output_root: str, smpl_path: str) -> 
             name="ntu_rgbd",
             module="src.data_gen.convert_ntu_rgbd",
             function="convert_ntu_rgbd",
-            input_dir=_find_data_dir(data_root, "NTU_RGB_D", "ntu_rgbd", "NTU-RGB-D", "ntu-rgbd"),
+            input_dir=_find_data_dir(
+                data_root, "NTU_RGB_D", "ntu_rgbd", "NTU-RGB-D", "ntu-rgbd"
+            ),
             output_path=os.path.join(output_root, "canonical", "ntu_rgbd.pt"),
             required=False,
             priority=6,
@@ -275,7 +288,8 @@ class AsyncDataPrepPipeline:
                 self.progress = loaded
                 print(f"[Pipeline] Resuming from checkpoint: {self.checkpoint_path}")
                 completed = [
-                    k for k, v in self.progress.converters.items()
+                    k
+                    for k, v in self.progress.converters.items()
                     if v == ConverterStatus.COMPLETED
                 ]
                 print(f"[Pipeline] Already completed: {completed}")
@@ -369,7 +383,14 @@ class AsyncDataPrepPipeline:
         param_names = set(sig.parameters.keys())
 
         # Map input_dir to the appropriate parameter name
-        input_param_names = ["root_dir", "data_root", "amass_root", "style_dir", "root", "input_dir"]
+        input_param_names = [
+            "root_dir",
+            "data_root",
+            "amass_root",
+            "style_dir",
+            "root",
+            "input_dir",
+        ]
         for param_name in input_param_names:
             if param_name in param_names and param_name not in kwargs:
                 kwargs[param_name] = config.input_dir
@@ -440,18 +461,27 @@ class AsyncDataPrepPipeline:
 
         # Summary
         stats = {
-            "completed": len([
-                n for n, s in self.progress.converters.items()
-                if s == ConverterStatus.COMPLETED
-            ]),
-            "failed": len([
-                n for n, s in self.progress.converters.items()
-                if s == ConverterStatus.FAILED
-            ]),
-            "skipped": len([
-                n for n, s in self.progress.converters.items()
-                if s == ConverterStatus.SKIPPED
-            ]),
+            "completed": len(
+                [
+                    n
+                    for n, s in self.progress.converters.items()
+                    if s == ConverterStatus.COMPLETED
+                ]
+            ),
+            "failed": len(
+                [
+                    n
+                    for n, s in self.progress.converters.items()
+                    if s == ConverterStatus.FAILED
+                ]
+            ),
+            "skipped": len(
+                [
+                    n
+                    for n, s in self.progress.converters.items()
+                    if s == ConverterStatus.SKIPPED
+                ]
+            ),
             "total_time": sum(self.progress.converter_times.values()),
             "errors": self.progress.errors,
         }
@@ -488,20 +518,27 @@ class AsyncDataPrepPipeline:
 
         output = output_path or os.path.join(
             os.path.dirname(self.checkpoint_path).replace("/.pipeline", ""),
-            "canonical", "synthetic.pt"
+            "canonical",
+            "synthetic.pt",
         )
         samples_dir = os.path.dirname(output)
 
         if motion_source_path and os.path.exists(motion_source_path):
-            print(f"[Pipeline] Generating {num_samples} motion-conditioned synthetic samples...")
+            print(
+                f"[Pipeline] Generating {num_samples} motion-conditioned synthetic samples..."
+            )
             print(f"[Pipeline] Motion source: {motion_source_path}")
             print(f"[Pipeline] Config: {self.config_path}")
             if use_llm_override is not None:
-                print(f"[Pipeline] LLM CLI override: {'--use-llm (force on)' if use_llm_override else 'disabled'}")
+                print(
+                    f"[Pipeline] LLM CLI override: {'--use-llm (force on)' if use_llm_override else 'disabled'}"
+                )
             else:
                 print(f"[Pipeline] LLM: using config/env var settings")
         else:
-            print(f"[Pipeline] Generating {num_samples} procedural synthetic samples...")
+            print(
+                f"[Pipeline] Generating {num_samples} procedural synthetic samples..."
+            )
             motion_source_path = None  # Ensure None if file doesn't exist
 
         limits = ResourceLimits.from_system()
@@ -637,7 +674,9 @@ class AsyncDataPrepPipeline:
 
         if not _has_node_runtime():
             print("[Pipeline] ⚠️  Node.js not found, skipping parallax generation")
-            print("[Pipeline]    Install Node.js and run: npm install -g three gl canvas")
+            print(
+                "[Pipeline]    Install Node.js and run: npm install -g three gl canvas"
+            )
             return {"skipped": True, "reason": "node_not_found"}
 
         if not os.path.exists(dataset_path):
@@ -647,7 +686,9 @@ class AsyncDataPrepPipeline:
         print(f"[Pipeline] Generating parallax frames...")
         print(f"           Dataset: {dataset_path}")
         print(f"           Output: {output_dir}")
-        print(f"           Views/motion: {views_per_motion}, Frames/view: {frames_per_view}")
+        print(
+            f"           Views/motion: {views_per_motion}, Frames/view: {frames_per_view}"
+        )
 
         loop = asyncio.get_event_loop()
         start_time = time.time()
@@ -723,6 +764,7 @@ async def run_full_pipeline(
     """
     # Load config for parallax settings
     import yaml
+
     config = {}
     if os.path.exists(config_path):
         with open(config_path) as f:
@@ -778,7 +820,9 @@ async def run_full_pipeline(
         print(f"Max concurrent: {max_concurrent}")
         print(f"Synthetic samples: {synthetic_samples}")
         if use_llm_override is not None:
-            print(f"LLM CLI override: {'--use-llm (force on)' if use_llm_override else 'disabled'}")
+            print(
+                f"LLM CLI override: {'--use-llm (force on)' if use_llm_override else 'disabled'}"
+            )
         else:
             print("LLM: using config/env var settings")
     print(f"Parallax: {'enabled' if parallax_enabled else 'disabled'}")
@@ -841,9 +885,11 @@ async def run_full_pipeline(
 
         # Phase 3: Synthetic generation CONDITIONED on merged motion data
         synthetic_path = os.path.join(output_root, "canonical", "synthetic.pt")
-        
+
         if not skip_synthetic:
-            print(f"\n[Phase 3/{total_phases}] Generating motion-conditioned synthetic data...")
+            print(
+                f"\n[Phase 3/{total_phases}] Generating motion-conditioned synthetic data..."
+            )
             await pipeline.run_synthetic(
                 num_samples=synthetic_samples,
                 output_path=synthetic_path,
@@ -851,7 +897,9 @@ async def run_full_pipeline(
                 use_llm_override=use_llm_override,
             )
         else:
-            print(f"\n[Phase 3/{total_phases}] Skipping synthetic generation (--skip-synthetic)...")
+            print(
+                f"\n[Phase 3/{total_phases}] Skipping synthetic generation (--skip-synthetic)..."
+            )
 
         # Phase 3b: Re-merge to include synthetic data (if it exists)
         if os.path.exists(synthetic_path):
@@ -886,9 +934,11 @@ async def run_full_pipeline(
     print("Pipeline Complete!")
     print("=" * 60)
     print(f"Total time: {elapsed / 60:.1f} minutes")
-    print(f"Converters: {converter_stats['completed']} completed, "
-          f"{converter_stats['failed']} failed, "
-          f"{converter_stats['skipped']} skipped")
+    print(
+        f"Converters: {converter_stats['completed']} completed, "
+        f"{converter_stats['failed']} failed, "
+        f"{converter_stats['skipped']} skipped"
+    )
     print(f"Output: {curated_dir}")
     if parallax_enabled and not parallax_stats.get("skipped"):
         print(f"Parallax: {parallax_stats.get('output_dir', parallax_root)}")
@@ -908,50 +958,67 @@ def main():
         description="Async data preparation pipeline for Stick-Gen"
     )
     parser.add_argument(
-        "--data-root", type=str, default="data",
+        "--data-root",
+        type=str,
+        default="data",
         help="Root directory containing raw datasets",
     )
     parser.add_argument(
-        "--output-root", type=str, default="data/processed",
+        "--output-root",
+        type=str,
+        default="data/processed",
         help="Output directory for processed data",
     )
     parser.add_argument(
-        "--smpl-path", type=str, default="data/smpl_models",
+        "--smpl-path",
+        type=str,
+        default="data/smpl_models",
         help="Path to SMPL model files",
     )
     parser.add_argument(
-        "--config", type=str, default="configs/base.yaml",
+        "--config",
+        type=str,
+        default="configs/base.yaml",
         help="Path to YAML configuration file",
     )
     parser.add_argument(
-        "--max-concurrent", type=int, default=4,
+        "--max-concurrent",
+        type=int,
+        default=4,
         help="Max concurrent converter processes",
     )
     parser.add_argument(
-        "--synthetic-samples", type=int, default=10000,
+        "--synthetic-samples",
+        type=int,
+        default=10000,
         help="Number of synthetic samples to generate",
     )
     parser.add_argument(
-        "--skip-synthetic", action="store_true",
+        "--skip-synthetic",
+        action="store_true",
         help="Skip synthetic data generation",
     )
     parser.add_argument(
-        "--use-llm", action="store_true",
+        "--use-llm",
+        action="store_true",
         help="Override config to force Grok LLM for descriptions (requires GROK_API_KEY). "
-             "Without this flag, LLM setting is read from config file (data_generation.llm.use_mock).",
+        "Without this flag, LLM setting is read from config file (data_generation.llm.use_mock).",
     )
     parser.add_argument(
-        "--skip-parallax", action="store_true",
+        "--skip-parallax",
+        action="store_true",
         help="Skip 2.5D parallax frame generation even if enabled in config. "
-             "Parallax is auto-triggered when data_generation.parallax.enabled: true.",
+        "Parallax is auto-triggered when data_generation.parallax.enabled: true.",
     )
     parser.add_argument(
-        "--only-parallax", action="store_true",
+        "--only-parallax",
+        action="store_true",
         help="Run ONLY parallax generation (Phase 5), skipping phases 1-4. "
-             "Use when motion data is already generated and you just need parallax frames.",
+        "Use when motion data is already generated and you just need parallax frames.",
     )
     parser.add_argument(
-        "--no-resume", action="store_true",
+        "--no-resume",
+        action="store_true",
         help="Start fresh instead of resuming from checkpoint",
     )
     args = parser.parse_args()
@@ -959,21 +1026,22 @@ def main():
     # Convert --use-llm flag to override (None means use config, True means force on)
     use_llm_override = True if args.use_llm else None
 
-    asyncio.run(run_full_pipeline(
-        data_root=args.data_root,
-        output_root=args.output_root,
-        smpl_path=args.smpl_path,
-        max_concurrent=args.max_concurrent,
-        synthetic_samples=args.synthetic_samples,
-        resume=not args.no_resume,
-        skip_synthetic=args.skip_synthetic,
-        use_llm_override=use_llm_override,
-        config_path=args.config,
-        skip_parallax=args.skip_parallax,
-        only_parallax=args.only_parallax,
-    ))
+    asyncio.run(
+        run_full_pipeline(
+            data_root=args.data_root,
+            output_root=args.output_root,
+            smpl_path=args.smpl_path,
+            max_concurrent=args.max_concurrent,
+            synthetic_samples=args.synthetic_samples,
+            resume=not args.no_resume,
+            skip_synthetic=args.skip_synthetic,
+            use_llm_override=use_llm_override,
+            config_path=args.config,
+            skip_parallax=args.skip_parallax,
+            only_parallax=args.only_parallax,
+        )
+    )
 
 
 if __name__ == "__main__":
     main()
-

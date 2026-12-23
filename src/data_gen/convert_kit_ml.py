@@ -1,8 +1,7 @@
-
-
 # Import centralized paths config
 try:
     from ..config.paths import get_path
+
     DEFAULT_OUTPUT_PATH = str(get_path("kit_ml_canonical"))
 except ImportError:
     DEFAULT_OUTPUT_PATH = "data/motions_processed/kit_ml/canonical.pt"

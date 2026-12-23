@@ -90,8 +90,12 @@ class StickFigureDataset(Dataset):
         embedding = item["embedding"]  # [1024]
         actions = item.get("actions", None)  # [num_frames] - Phase 1
         physics = item.get("physics", None)  # [num_frames, 6] - Phase 2
-        environment_type = item.get("environment_type", "earth_normal")  # Environment-aware physics
-        enhanced_meta = item.get("enhanced_meta", None)  # Style/emotion metadata for diffusion
+        environment_type = item.get(
+            "environment_type", "earth_normal"
+        )  # Environment-aware physics
+        enhanced_meta = item.get(
+            "enhanced_meta", None
+        )  # Style/emotion metadata for diffusion
 
         # Input: Frame t
         # Target: Frame t+1
@@ -256,7 +260,11 @@ def compute_evaluation_metrics(predictions, targets):
             smoothness_error = torch.mean((pred_diff - target_diff) ** 2).item()
 
         return {
-            "smoothness_error": smoothness_error if isinstance(smoothness_error, float) else smoothness_error,
+            "smoothness_error": (
+                smoothness_error
+                if isinstance(smoothness_error, float)
+                else smoothness_error
+            ),
             "position_error": position_error.item(),
         }
 
@@ -369,7 +377,9 @@ def train(
     USE_PARALLAX_SEQUENCES = config.get("data.use_parallax_sequences", True)
     PARALLAX_SEQUENCE_LENGTH = config.get("data.parallax_sequence_length", 4)
     PARALLAX_SEQUENCE_STRIDE = config.get("data.parallax_sequence_stride", 1)
-    PARALLAX_CONDITIONING_MODE = config.get("data.parallax_conditioning_mode", "first_frame")
+    PARALLAX_CONDITIONING_MODE = config.get(
+        "data.parallax_conditioning_mode", "first_frame"
+    )
 
     if USE_PARALLAX and not MULTIMODAL_AVAILABLE:
         print(
@@ -558,12 +568,18 @@ def train(
         )
         print(f"  - Diffusion learning rate: {DIFFUSION_LR}")
         print(f"  - Diffusion loss weight: {DIFFUSION_LOSS_WEIGHT}")
-        print(f"  - Style conditioning: {'ENABLED' if USE_STYLE_CONDITIONING else 'DISABLED'}")
+        print(
+            f"  - Style conditioning: {'ENABLED' if USE_STYLE_CONDITIONING else 'DISABLED'}"
+        )
         print(f"  - CFG dropout probability: {CFG_DROPOUT_PROB}")
 
     # Multi-task loss function
     def multi_task_loss(
-        outputs, targets, action_targets=None, physics_targets=None, environment_types=None
+        outputs,
+        targets,
+        action_targets=None,
+        physics_targets=None,
+        environment_types=None,
     ):
         """
         Compute multi-task loss: pose + temporal + action (Phase 1) + physics (Phase 2)
@@ -627,11 +643,17 @@ def train(
             # For more precision, could compute per-sample loss and aggregate
             batch_env_type = None
             if environment_types is not None and len(environment_types) > 0:
-                batch_env_type = environment_types[0] if isinstance(environment_types, list) else environment_types
+                batch_env_type = (
+                    environment_types[0]
+                    if isinstance(environment_types, list)
+                    else environment_types
+                )
 
             # Phase 2: Physics-aware loss function (Standard) with environment conditioning
             phys_loss, phys_components = physics_loss(
-                outputs["physics"], physics_targets_permuted, environment_type=batch_env_type
+                outputs["physics"],
+                physics_targets_permuted,
+                environment_type=batch_env_type,
             )
             current_physics_loss = phys_loss
 
@@ -770,7 +792,9 @@ def train(
     print(f"  - Data path: {data_path}")
 
     # Choose dataset type based on multimodal configuration
-    multimodal_dataset: MultimodalParallaxDataset | MultimodalParallaxSequenceDataset | None = None
+    multimodal_dataset: (
+        MultimodalParallaxDataset | MultimodalParallaxSequenceDataset | None
+    ) = None
     use_sequence_mode = False
     if USE_PARALLAX:
         print("  - Mode: MULTIMODAL (2.5D parallax augmentation)")
@@ -790,11 +814,15 @@ def train(
                     conditioning_mode=PARALLAX_CONDITIONING_MODE,
                 )
                 use_sequence_mode = True
-                print(f"  - Sequence mode: ENABLED (seq_len={PARALLAX_SEQUENCE_LENGTH}, stride={PARALLAX_SEQUENCE_STRIDE})")
+                print(
+                    f"  - Sequence mode: ENABLED (seq_len={PARALLAX_SEQUENCE_LENGTH}, stride={PARALLAX_SEQUENCE_STRIDE})"
+                )
                 print(f"  - Conditioning mode: {PARALLAX_CONDITIONING_MODE}")
                 print(f"  - Multimodal sequences: {len(multimodal_dataset)}")
             except ValueError as e:
-                print(f"  - ⚠️ Sequence mode failed ({e}), falling back to single-frame mode")
+                print(
+                    f"  - ⚠️ Sequence mode failed ({e}), falling back to single-frame mode"
+                )
                 multimodal_dataset = None
 
         # Fallback to single-frame mode
@@ -895,16 +923,23 @@ def train(
 
             image_tensor = None
             image_camera_pose = None
-            environment_types = None  # List of environment_type strings for physics-aware loss
+            environment_types = (
+                None  # List of environment_type strings for physics-aware loss
+            )
             enhanced_metas = None  # Enhanced metadata for style-conditioned diffusion
 
             if USE_PARALLAX and multimodal_dataset is not None:
                 # Multimodal batch: (image, motion, camera_pose, text_prompt, action, environment_type)
                 # Sequence mode: motion is [batch, seq_len, D], image is [batch, 1, 3, H, W] or [batch, seq_len, 3, H, W]
                 # Single-frame mode: motion is [batch, D], image is [batch, 3, H, W]
-                image_tensor, motion_data, camera_pose, text_prompts, actions, environment_types = (
-                    batch_data
-                )
+                (
+                    image_tensor,
+                    motion_data,
+                    camera_pose,
+                    text_prompts,
+                    actions,
+                    environment_types,
+                ) = batch_data
 
                 # Detect sequence mode by motion tensor shape
                 if motion_data.dim() == 3:
@@ -935,7 +970,9 @@ def train(
 
                     # Reshape actions for single-frame
                     if actions is not None and not isinstance(actions, type(None)):
-                        actions = actions.unsqueeze(1) if actions.dim() == 1 else actions
+                        actions = (
+                            actions.unsqueeze(1) if actions.dim() == 1 else actions
+                        )
 
                 # Get embeddings from the motion data (pre-computed in the .pt file)
                 # For multimodal, we retrieve embeddings via sample index
@@ -951,7 +988,9 @@ def train(
                             else batch_idx * BATCH_SIZE + i
                         )
                         if idx_in_dataset < len(multimodal_dataset.sequence_index):
-                            sample_idx = multimodal_dataset.sequence_index[idx_in_dataset]["sample_idx"]
+                            sample_idx = multimodal_dataset.sequence_index[
+                                idx_in_dataset
+                            ]["sample_idx"]
                         else:
                             sample_idx = 0
                     else:
@@ -979,10 +1018,20 @@ def train(
 
             elif len(batch_data) == 7:
                 # New format with enhanced_meta for style conditioning
-                data, embedding, target, actions, physics, environment_types, enhanced_metas = batch_data
+                (
+                    data,
+                    embedding,
+                    target,
+                    actions,
+                    physics,
+                    environment_types,
+                    enhanced_metas,
+                ) = batch_data
             elif len(batch_data) == 6:
                 # Format with environment_type (no enhanced_meta)
-                data, embedding, target, actions, physics, environment_types = batch_data
+                data, embedding, target, actions, physics, environment_types = (
+                    batch_data
+                )
                 enhanced_metas = None
             elif len(batch_data) == 5:
                 data, embedding, target, actions, physics = batch_data
@@ -1110,7 +1159,9 @@ def train(
 
                 # Train diffusion model to denoise transformer outputs
                 diffusion_result = diffusion_module.train_step(
-                    transformer_poses, diffusion_optimizer, style_conditions=style_conditions
+                    transformer_poses,
+                    diffusion_optimizer,
+                    style_conditions=style_conditions,
                 )
                 total_diffusion_loss += diffusion_result["loss"]
 
@@ -1164,10 +1215,16 @@ def train(
                         "is_intra_epoch": True,
                     }
                     if USE_LORA:
-                        intra_checkpoint_data["lora_state_dict"] = get_lora_state_dict(model)
-                    intra_ckpt_path = os.path.join(checkpoint_dir, "checkpoint_latest.pth")
+                        intra_checkpoint_data["lora_state_dict"] = get_lora_state_dict(
+                            model
+                        )
+                    intra_ckpt_path = os.path.join(
+                        checkpoint_dir, "checkpoint_latest.pth"
+                    )
                     torch.save(intra_checkpoint_data, intra_ckpt_path)
-                    logger.info(f"  Intra-epoch checkpoint saved: {intra_ckpt_path} (step {global_step})")
+                    logger.info(
+                        f"  Intra-epoch checkpoint saved: {intra_ckpt_path} (step {global_step})"
+                    )
 
         # Step optimizer if there are remaining gradients
         logger.debug("Checking for remaining gradients...")
@@ -1213,9 +1270,14 @@ def train(
 
                 if USE_PARALLAX and multimodal_dataset is not None:
                     # Multimodal batch: (image, motion, camera_pose, text_prompt, action, environment_type)
-                    image_tensor, motion_data, camera_pose, text_prompts, actions, environment_types = (
-                        batch_data
-                    )
+                    (
+                        image_tensor,
+                        motion_data,
+                        camera_pose,
+                        text_prompts,
+                        actions,
+                        environment_types,
+                    ) = batch_data
 
                     # Detect sequence mode by motion tensor shape
                     if motion_data.dim() == 3:
@@ -1235,7 +1297,9 @@ def train(
 
                         # Reshape actions for single-frame
                         if actions is not None and not isinstance(actions, type(None)):
-                            actions = actions.unsqueeze(1) if actions.dim() == 1 else actions
+                            actions = (
+                                actions.unsqueeze(1) if actions.dim() == 1 else actions
+                            )
 
                     # Get embeddings from the motion data (pre-computed in the .pt file)
                     embeddings_list = []
@@ -1244,21 +1308,29 @@ def train(
                         if hasattr(multimodal_dataset, "sequence_index"):
                             # Sequence dataset
                             if hasattr(val_dataset, "indices"):
-                                dataset_idx = val_dataset.indices[val_batch_idx * BATCH_SIZE + i]
+                                dataset_idx = val_dataset.indices[
+                                    val_batch_idx * BATCH_SIZE + i
+                                ]
                             else:
                                 dataset_idx = val_batch_idx * BATCH_SIZE + i
                             if dataset_idx < len(multimodal_dataset.sequence_index):
-                                sample_idx = multimodal_dataset.sequence_index[dataset_idx]["sample_idx"]
+                                sample_idx = multimodal_dataset.sequence_index[
+                                    dataset_idx
+                                ]["sample_idx"]
                             else:
                                 sample_idx = -1
                         else:
                             # Single-frame dataset
                             if hasattr(val_dataset, "indices"):
-                                dataset_idx = val_dataset.indices[val_batch_idx * BATCH_SIZE + i]
+                                dataset_idx = val_dataset.indices[
+                                    val_batch_idx * BATCH_SIZE + i
+                                ]
                             else:
                                 dataset_idx = val_batch_idx * BATCH_SIZE + i
                             if dataset_idx < len(multimodal_dataset.index):
-                                sample_idx = multimodal_dataset.index[dataset_idx]["sample_idx"]
+                                sample_idx = multimodal_dataset.index[dataset_idx][
+                                    "sample_idx"
+                                ]
                             else:
                                 sample_idx = -1
 
@@ -1267,14 +1339,20 @@ def train(
                             sample = multimodal_dataset.samples[sample_idx]
                         else:
                             sample = {}
-                        emb = sample.get("embedding") if isinstance(sample, dict) else None
+                        emb = (
+                            sample.get("embedding")
+                            if isinstance(sample, dict)
+                            else None
+                        )
                         if emb is None:
                             emb = torch.zeros(1024)
                         embeddings_list.append(emb)
                     embedding = torch.stack(embeddings_list)
 
                 elif len(batch_data) == 6:
-                    data, embedding, target, actions, physics, environment_types = batch_data
+                    data, embedding, target, actions, physics, environment_types = (
+                        batch_data
+                    )
                 elif len(batch_data) == 5:
                     data, embedding, target, actions, physics = batch_data
                 elif len(batch_data) == 4:
@@ -1313,7 +1391,9 @@ def train(
                     action_sequence=actions_seq,
                     image_tensor=image_tensor,
                 )
-                loss, _ = multi_task_loss(outputs, target, actions, physics, environment_types)
+                loss, _ = multi_task_loss(
+                    outputs, target, actions, physics, environment_types
+                )
                 total_val_loss += loss.item()
 
                 # Compute metrics

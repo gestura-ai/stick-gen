@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Sample unknown action labels from merged_canonical.pt for analysis."""
+
 import torch
 import random
 
-path = 'data/processed/merged_canonical.pt'
+path = "data/processed/merged_canonical.pt"
 samples = torch.load(path, weights_only=False)
 print(f"Total samples: {len(samples)}")
 
@@ -31,4 +32,3 @@ for idx, (i, s) in enumerate(sampled):
         desc = desc[0] if desc else "EMPTY_LIST"
     desc_str = str(desc)[:180]
     print(f"[{idx+1}] src={source}: {desc_str}")
-

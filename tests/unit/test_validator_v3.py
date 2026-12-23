@@ -92,7 +92,9 @@ def test_check_joint_angles_v3_detects_collapsed_knee() -> None:
     joints = _build_canonical_joints_v3(T=16)
 
     # Collapse the left knee very close to the hip so the angle approaches 0°.
-    joints["l_knee"][:, :] = joints["l_hip"][:, :] + np.array([0.0, 1e-4], dtype=np.float32)
+    joints["l_knee"][:, :] = joints["l_hip"][:, :] + np.array(
+        [0.0, 1e-4], dtype=np.float32
+    )
 
     segments = joints_to_v3_segments_2d(joints)
     motion = torch.from_numpy(segments)
@@ -102,4 +104,3 @@ def test_check_joint_angles_v3_detects_collapsed_knee() -> None:
     assert not ok
     assert score < 1.0
     assert "joint angle inconsistency" in reason.lower()
-

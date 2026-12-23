@@ -85,8 +85,7 @@ def print_smpl_download_instructions():
     print("\n" + "=" * 70)
     print("SMPL MODEL FILES DOWNLOAD INSTRUCTIONS")
     print("=" * 70)
-    print(
-        """
+    print("""
 The SMPL-X library is installed, but you need to download the SMPL body model files separately.
 
 **Steps to download SMPL models:**
@@ -115,8 +114,7 @@ The SMPL-X library is installed, but you need to download the SMPL body model fi
 5. Re-run this verification script to test with actual model files.
 
 **Note**: SMPL model files are required for AMASS dataset processing.
-"""
-    )
+""")
     print("=" * 70)
 
 

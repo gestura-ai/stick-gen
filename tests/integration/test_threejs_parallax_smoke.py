@@ -65,7 +65,9 @@ def _build_canonical_joints(T: int = 8) -> dict[str, np.ndarray]:
 
 
 @pytest.mark.integration
-@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js runtime not available")
+@pytest.mark.skipif(
+    shutil.which("node") is None, reason="Node.js runtime not available"
+)
 def test_threejs_parallax_v3_smoke_renders_pngs(tmp_path: Path) -> None:
     """End-to-end smoke test for the v3 -> Three.js parallax pipeline.
 
@@ -87,7 +89,9 @@ def test_threejs_parallax_v3_smoke_renders_pngs(tmp_path: Path) -> None:
     motion_path.write_text(json_str, encoding="utf-8")
 
     repo_root = Path(__file__).parent.parent.parent
-    node_script = repo_root / "src" / "data_gen" / "renderers" / "threejs_parallax_renderer.js"
+    node_script = (
+        repo_root / "src" / "data_gen" / "renderers" / "threejs_parallax_renderer.js"
+    )
     assert node_script.exists()
 
     output_dir = tmp_path / "parallax_out"
@@ -121,6 +125,8 @@ def test_threejs_parallax_v3_smoke_renders_pngs(tmp_path: Path) -> None:
 
     assert output_dir.exists(), "Output directory was not created"
     pngs = sorted(output_dir.glob("*.png"))
-    assert pngs, f"No PNG frames generated, stdout=\n{result.stdout}\nstderr=\n{result.stderr}"
+    assert (
+        pngs
+    ), f"No PNG frames generated, stdout=\n{result.stdout}\nstderr=\n{result.stderr}"
 
     assert metadata_path.exists(), "Metadata JSON was not written"

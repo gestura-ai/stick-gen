@@ -180,7 +180,9 @@ class MultiLoRARouter(nn.Module):
             device: Device to run encoding on
         """
         if not self.style_experts:
-            logger.warning("No style experts registered, skipping prototype computation")
+            logger.warning(
+                "No style experts registered, skipping prototype computation"
+            )
             return
 
         text_encoder.eval()
@@ -188,10 +190,14 @@ class MultiLoRARouter(nn.Module):
 
         for expert_name in self.style_expert_names:
             config = self.style_experts[expert_name]
-            prompts = config.prototype_prompts or DEFAULT_PROTOTYPES.get(expert_name, [])
+            prompts = config.prototype_prompts or DEFAULT_PROTOTYPES.get(
+                expert_name, []
+            )
 
             if not prompts:
-                logger.warning(f"No prototype prompts for {expert_name}, using zero vector")
+                logger.warning(
+                    f"No prototype prompts for {expert_name}, using zero vector"
+                )
                 prototypes.append(torch.zeros(self.embed_dim, device=device))
                 continue
 
@@ -215,14 +221,18 @@ class MultiLoRARouter(nn.Module):
             prototype = F.normalize(prototype, dim=-1)  # L2 normalize
             prototypes.append(prototype)
 
-            logger.info(f"Computed prototype for {expert_name} from {len(prompts)} prompts")
+            logger.info(
+                f"Computed prototype for {expert_name} from {len(prompts)} prompts"
+            )
 
         # Store as buffer
         self.style_prototypes = torch.stack(prototypes)  # [num_experts, embed_dim]
         self._prototypes_initialized = True
         logger.info(f"Initialized {len(prototypes)} style expert prototypes")
 
-    def _compute_style_weights(self, text_embedding: torch.Tensor) -> dict[str, torch.Tensor]:
+    def _compute_style_weights(
+        self, text_embedding: torch.Tensor
+    ) -> dict[str, torch.Tensor]:
         """Compute routing weights for style experts via cosine similarity.
 
         Args:
@@ -273,7 +283,9 @@ class MultiLoRARouter(nn.Module):
     def forward(
         self,
         text_embedding: torch.Tensor,
-        image_embedding: torch.Tensor | None = None,  # noqa: ARG002 - reserved for future multimodal routing
+        image_embedding: (
+            torch.Tensor | None
+        ) = None,  # noqa: ARG002 - reserved for future multimodal routing
     ) -> dict[str, torch.Tensor]:
         """Compute routing weights for all experts.
 

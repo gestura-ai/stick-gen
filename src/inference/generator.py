@@ -21,6 +21,7 @@ try:
         get_registered_environments,
         MultiExpertLoRAManager,
     )
+
     LORA_AVAILABLE = True
 except ImportError:
     LORA_AVAILABLE = False
@@ -28,6 +29,7 @@ except ImportError:
 # Multi-expert LoRA routing support
 try:
     from src.model.lora_router import MultiLoRARouter, ExpertConfig
+
     LORA_ROUTER_AVAILABLE = True
 except ImportError:
     LORA_ROUTER_AVAILABLE = False
@@ -240,7 +242,9 @@ class InferenceGenerator:
             Tuple of (success: bool, num_params_loaded: int)
         """
         if not LORA_AVAILABLE:
-            logger.warning("LoRA module not available. Cannot load environment adapter.")
+            logger.warning(
+                "LoRA module not available. Cannot load environment adapter."
+            )
             return False, 0
 
         # First, ensure LoRA adapters are injected into the model
@@ -327,9 +331,7 @@ class InferenceGenerator:
             logger.warning(f"Failed to inject LoRA adapters: {e}")
 
         # Initialize manager for loading expert checkpoints
-        self.lora_manager = MultiExpertLoRAManager(
-            self.model, device=str(self.device)
-        )
+        self.lora_manager = MultiExpertLoRAManager(self.model, device=str(self.device))
 
         # Register style experts
         for name, expert_cfg in config.get("style_experts", {}).items():
@@ -358,9 +360,7 @@ class InferenceGenerator:
             self.lora_router.register_expert(expert_config)
 
         # Compute prototype embeddings for routing
-        self.lora_router.compute_prototype_embeddings(
-            self.embed_model, self.tokenizer
-        )
+        self.lora_router.compute_prototype_embeddings(self.embed_model, self.tokenizer)
 
         logger.info(
             f"Initialized multi-expert router with "
@@ -428,7 +428,9 @@ class InferenceGenerator:
             True if loaded successfully
         """
         if self.lora_manager is None:
-            logger.warning("LoRA manager not initialized. Call initialize_multi_expert_routing first.")
+            logger.warning(
+                "LoRA manager not initialized. Call initialize_multi_expert_routing first."
+            )
             return False
 
         success = self.lora_manager.load_expert(name, checkpoint_path)
@@ -466,9 +468,7 @@ class InferenceGenerator:
         # Filter by threshold
         if threshold is None:
             threshold = self.lora_router.min_expert_weight
-        active_weights = {
-            name: w for name, w in weights.items() if w > threshold
-        }
+        active_weights = {name: w for name, w in weights.items() if w > threshold}
 
         # Apply blended experts to model
         if active_weights:
@@ -501,7 +501,11 @@ class InferenceGenerator:
         # Encode prompt
         with torch.no_grad():
             inputs = self.tokenizer(
-                prompt, return_tensors="pt", padding=True, truncation=True, max_length=512
+                prompt,
+                return_tensors="pt",
+                padding=True,
+                truncation=True,
+                max_length=512,
             )
             outputs = self.embed_model(**inputs)
             text_embedding = outputs.last_hidden_state.mean(dim=1)
@@ -543,9 +547,7 @@ class InferenceGenerator:
         Format: [pos_x, pos_y, pos_z, tgt_x, tgt_y, tgt_z, fov]
         """
 
-        pose = torch.tensor(
-            [0.0, 1.5, 3.0, 0.0, 1.0, 0.0, 45.0], dtype=torch.float32
-        )
+        pose = torch.tensor([0.0, 1.5, 3.0, 0.0, 1.0, 0.0, 45.0], dtype=torch.float32)
         return pose.unsqueeze(0).repeat(batch_size, 1)
 
     def generate(
@@ -584,11 +586,14 @@ class InferenceGenerator:
         # Override environment_type if specified
         if environment_type is not None:
             from src.data_gen.schema import EnvironmentType
+
             try:
                 scene.environment_type = EnvironmentType(environment_type)
                 print(f"Using environment override: {environment_type}")
             except ValueError:
-                print(f"⚠️  Unknown environment type '{environment_type}', using scene default")
+                print(
+                    f"⚠️  Unknown environment type '{environment_type}', using scene default"
+                )
 
         # 2. Render Scene
         print(f"Rendering {scene.duration}s animation...")
@@ -605,7 +610,9 @@ class InferenceGenerator:
         refine: bool | None = None,
         style: str = "normal",  # Added style
         camera_mode: str = "static",  # Added camera_mode
-        environment_type: str | None = None,  # Environment for physics-aware safety checks
+        environment_type: (
+            str | None
+        ) = None,  # Environment for physics-aware safety checks
     ) -> str:
         """
         Phase 1: Generate animation with explicit action control.

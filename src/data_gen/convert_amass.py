@@ -48,6 +48,7 @@ from .validator import DataValidator
 # Import centralized paths config
 try:
     from ..config.paths import get_path
+
     DEFAULT_OUTPUT_PATH = str(get_path("amass_canonical"))
 except ImportError:
     # Fallback for backward compatibility
@@ -284,7 +285,9 @@ class AMASSConverter:
                 threshold_multiplier=stability_threshold,
             )
             if not is_stable:
-                raise ValueError(f"Unstable motion detected (early check): {max_val:.1f}")
+                raise ValueError(
+                    f"Unstable motion detected (early check): {max_val:.1f}"
+                )
 
         # Extract pose components - prefer explicit fields over slicing poses array
         # Different AMASS subsets have different poses array layouts, but explicit
@@ -354,7 +357,11 @@ class AMASSConverter:
             ``np.ndarray`` with shape ``[num_frames, 48]`` representing the
             v3 12-segment stick-figure.
         """
-        if smpl_joints.ndim != 3 or smpl_joints.shape[1] < 22 or smpl_joints.shape[2] != 3:
+        if (
+            smpl_joints.ndim != 3
+            or smpl_joints.shape[1] < 22
+            or smpl_joints.shape[2] != 3
+        ):
             raise ValueError(
                 f"Expected SMPL joints of shape [T, 22, 3], got {smpl_joints.shape}"
             )
@@ -555,7 +562,9 @@ class AMASSConverter:
         if current_frames != target_frames:
             # Resample using linear interpolation on the flattened [T, 48] array.
             indices = np.linspace(0, current_frames - 1, target_frames)
-            segments_resampled = np.zeros((target_frames, segments.shape[1]), dtype=np.float32)
+            segments_resampled = np.zeros(
+                (target_frames, segments.shape[1]), dtype=np.float32
+            )
 
             for d in range(segments.shape[1]):
                 segments_resampled[:, d] = np.interp(
@@ -914,13 +923,17 @@ def convert_amass_dataset(
     for idx, npz_path in enumerate(npz_files):
         # Progress logging every 500 files
         if idx % 500 == 0:
-            print(f"[AMASS] Processing {idx}/{total_files} ({100*idx/total_files:.1f}%)...")
+            print(
+                f"[AMASS] Processing {idx}/{total_files} ({100*idx/total_files:.1f}%)..."
+            )
         num_total += 1
         try:
             # Extract source metadata for enhanced metadata
             raw_data = np.load(npz_path, allow_pickle=True)
             source_fps = int(raw_data.get("mocap_frame_rate", raw_data.get("fps", 120)))
-            source_num_frames = raw_data["poses"].shape[0] if "poses" in raw_data else None
+            source_num_frames = (
+                raw_data["poses"].shape[0] if "poses" in raw_data else None
+            )
             betas = raw_data["betas"] if "betas" in raw_data else None
             gender = str(raw_data["gender"]) if "gender" in raw_data else None
 

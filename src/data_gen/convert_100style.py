@@ -115,7 +115,9 @@ class BVHForwardKinematics:
 
         positions: dict[str, np.ndarray] = {}
 
-        def _compute_recursive(joint_name: str, parent_pos: np.ndarray, parent_rot: "R") -> None:
+        def _compute_recursive(
+            joint_name: str, parent_pos: np.ndarray, parent_rot: "R"
+        ) -> None:
             joint = self._joint_tree[joint_name]
             offset = joint["offset"]
             rotation = self._get_joint_rotation(joint_name, frame_idx)
@@ -204,7 +206,9 @@ def extract_v3_segments_from_positions(
     return segments[0]
 
 
-def resample_motion(motion: np.ndarray, source_fps: float, target_fps: float) -> np.ndarray:
+def resample_motion(
+    motion: np.ndarray, source_fps: float, target_fps: float
+) -> np.ndarray:
     """Resample motion sequence to ``target_fps`` using linear interpolation.
 
     Args:
@@ -220,7 +224,9 @@ def resample_motion(motion: np.ndarray, source_fps: float, target_fps: float) ->
     source_times = np.linspace(0.0, 1.0, n_frames, dtype=np.float32)
     target_times = np.linspace(0.0, 1.0, target_frames, dtype=np.float32)
 
-    resampled = np.zeros((target_frames, motion.shape[1], motion.shape[2]), dtype=np.float32)
+    resampled = np.zeros(
+        (target_frames, motion.shape[1], motion.shape[2]), dtype=np.float32
+    )
     for j in range(motion.shape[1]):
         for c in range(motion.shape[2]):
             resampled[:, j, c] = np.interp(target_times, source_times, motion[:, j, c])

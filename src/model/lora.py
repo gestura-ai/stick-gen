@@ -492,7 +492,8 @@ def blend_lora_state_dicts(
             key_total = sum(key_weights)
             if key_total > 0:
                 blended_tensor = sum(
-                    t * (w / key_total) for t, w in zip(tensors, key_weights, strict=True)
+                    t * (w / key_total)
+                    for t, w in zip(tensors, key_weights, strict=True)
                 )
                 blended[key] = blended_tensor
 
@@ -536,7 +537,8 @@ class MultiExpertLoRAManager:
             elif "state_dict" in checkpoint:
                 # Filter to just LoRA params
                 lora_state = {
-                    k: v for k, v in checkpoint["state_dict"].items()
+                    k: v
+                    for k, v in checkpoint["state_dict"].items()
                     if "lora_A" in k or "lora_B" in k
                 }
             else:
@@ -547,7 +549,9 @@ class MultiExpertLoRAManager:
             self.loaded_experts.add(name)
             return True
         except (FileNotFoundError, RuntimeError) as e:
-            print(f"Warning: Failed to load expert '{name}' from {checkpoint_path}: {e}")
+            print(
+                f"Warning: Failed to load expert '{name}' from {checkpoint_path}: {e}"
+            )
             return False
 
     def apply_blended_experts(

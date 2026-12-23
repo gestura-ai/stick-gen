@@ -252,7 +252,9 @@ def test_training_with_style():
         use_style_conditioning=True,
     )
     scheduler = DDPMScheduler(num_train_timesteps=1000)
-    module = DiffusionRefinementModule(unet, scheduler, device="cpu", cfg_dropout_prob=0.1)
+    module = DiffusionRefinementModule(
+        unet, scheduler, device="cpu", cfg_dropout_prob=0.1
+    )
     optimizer = torch.optim.Adam(unet.parameters(), lr=1e-4)
 
     clean_poses = torch.randn(2, 100, 20)
@@ -282,7 +284,10 @@ def test_extract_style_from_batch():
     batch = {
         "motion": torch.randn(2, 100, 20),
         "enhanced_meta": [
-            {"motion_style": {"tempo": 0.5, "energy_level": 0.3}, "emotion": {"valence": 0.1}},
+            {
+                "motion_style": {"tempo": 0.5, "energy_level": 0.3},
+                "emotion": {"valence": 0.1},
+            },
             {"motion_style": {"tempo": 0.8}, "emotion": None},
         ],
     }

@@ -205,4 +205,3 @@ def test_validate_segment_lengths_v3_raises_on_degenerate_segment() -> None:
 
     with pytest.raises(ValueError):
         validate_segment_lengths_v3(segments)
-

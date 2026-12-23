@@ -27,7 +27,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-
 # =============================================================================
 # Style Conditioning
 # =============================================================================
@@ -47,7 +46,9 @@ class StyleCondition:
     arousal: float | None = None  # 0-1, emotional activation
 
     @classmethod
-    def from_enhanced_meta(cls, enhanced_meta: dict[str, Any] | None) -> "StyleCondition":
+    def from_enhanced_meta(
+        cls, enhanced_meta: dict[str, Any] | None
+    ) -> "StyleCondition":
         """Create StyleCondition from enhanced_meta dict.
 
         Args:

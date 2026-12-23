@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING, Optional
 
 from .schema import ActionType, ActorType, FacialExpression
 
-
 # ============================================================================
 # PHASE 1: Emotional Context Mappings
 # ============================================================================
@@ -29,7 +28,12 @@ EMOTION_ADVERBS = {
     FacialExpression.SAD: ["sadly", "dejectedly", "glumly", "mournfully"],
     FacialExpression.SURPRISED: ["surprisingly", "unexpectedly", "suddenly"],
     FacialExpression.ANGRY: ["angrily", "furiously", "aggressively", "fiercely"],
-    FacialExpression.EXCITED: ["excitedly", "eagerly", "energetically", "enthusiastically"],
+    FacialExpression.EXCITED: [
+        "excitedly",
+        "eagerly",
+        "energetically",
+        "enthusiastically",
+    ],
 }
 
 # Map facial expressions to adjectives for actor descriptions
@@ -47,7 +51,10 @@ EMOTION_ADJECTIVES = {
 # PHASE 1: Temporal Context Helpers
 # ============================================================================
 
-def get_temporal_phrase(duration: float, start_time: float, total_duration: float) -> str:
+
+def get_temporal_phrase(
+    duration: float, start_time: float, total_duration: float
+) -> str:
     """
     Generate temporal phrases based on action timing.
 
@@ -63,7 +70,9 @@ def get_temporal_phrase(duration: float, start_time: float, total_duration: floa
     if duration < 1.0:
         duration_phrase = random.choice(["briefly", "quickly", "momentarily"])
     elif duration < 3.0:
-        duration_phrase = random.choice(["", "for a moment", ""])  # Often omit for medium
+        duration_phrase = random.choice(
+            ["", "for a moment", ""]
+        )  # Often omit for medium
     else:
         duration_phrase = random.choice(["for a while", "steadily", "continuously"])
 
@@ -109,13 +118,15 @@ def extract_action_timing(actions: list, total_duration: float) -> list:
             duration, start_time, total_duration
         )
 
-        timing_info.append({
-            "action": action.value.replace("_", " "),
-            "start_time": start_time,
-            "duration": round(duration, 1),
-            "duration_phrase": duration_phrase,
-            "timing_phrase": timing_phrase,
-        })
+        timing_info.append(
+            {
+                "action": action.value.replace("_", " "),
+                "start_time": start_time,
+                "duration": round(duration, 1),
+                "duration_phrase": duration_phrase,
+                "timing_phrase": timing_phrase,
+            }
+        )
 
     return timing_info
 
@@ -123,6 +134,7 @@ def extract_action_timing(actions: list, total_duration: float) -> list:
 # ============================================================================
 # PHASE 3: Spatial Relationship Helpers
 # ============================================================================
+
 
 def infer_spatial_relationship(pos1: dict, pos2: dict) -> str:
     """
@@ -202,11 +214,13 @@ def get_spatial_context(actors_info: list) -> list:
         if pos1 and pos2:
             rel = infer_spatial_relationship(pos1, pos2)
             if rel:
-                relationships.append({
-                    "actor1_idx": i,
-                    "actor2_idx": i + 1,
-                    "relationship": rel,
-                })
+                relationships.append(
+                    {
+                        "actor1_idx": i,
+                        "actor2_idx": i + 1,
+                        "relationship": rel,
+                    }
+                )
 
     return relationships
 
@@ -215,12 +229,14 @@ def get_spatial_context(actors_info: list) -> list:
 # PHASE 2: Verb Synonyms and Prompt Styles
 # ============================================================================
 
+
 class PromptStyle:
     """Defines different prompt generation styles for variety."""
+
     ACTION_FOCUSED = "action_focused"  # Emphasizes what characters DO
-    NARRATIVE = "narrative"            # Story-like, more descriptive
-    DESCRIPTIVE = "descriptive"        # Rich environmental/emotional detail
-    SIMPLE = "simple"                  # Basic, short prompts
+    NARRATIVE = "narrative"  # Story-like, more descriptive
+    DESCRIPTIVE = "descriptive"  # Rich environmental/emotional detail
+    SIMPLE = "simple"  # Basic, short prompts
 
     @classmethod
     def all_styles(cls) -> list:
@@ -234,7 +250,12 @@ class PromptStyle:
 # Verb synonyms for variety in template generation
 VERB_SYNONYMS = {
     "idle": ["stands still", "remains motionless", "stays in place", "pauses"],
-    "stand still": ["stands still", "remains stationary", "holds position", "stays put"],
+    "stand still": [
+        "stands still",
+        "remains stationary",
+        "holds position",
+        "stays put",
+    ],
     "walk": ["walks", "strolls", "paces", "ambles", "wanders", "meanders"],
     "run": ["runs", "sprints", "dashes", "races", "rushes", "bolts"],
     "sprint": ["sprints", "dashes", "races", "bolts", "speeds"],
@@ -264,7 +285,12 @@ VERB_SYNONYMS = {
     "carry": ["carries", "holds", "transports", "bears"],
     "explore": ["explores", "investigates", "searches", "wanders through"],
     "fly": ["flies", "soars", "glides", "floats"],
-    "teleport": ["teleports", "materializes", "appears suddenly", "vanishes and reappears"],
+    "teleport": [
+        "teleports",
+        "materializes",
+        "appears suddenly",
+        "vanishes and reappears",
+    ],
 }
 
 
@@ -312,7 +338,7 @@ if TYPE_CHECKING:
 # Thematic settings that match story_engine themes
 THEMES = [
     "nature",
-    "city", 
+    "city",
     "sports_baseball",
     "sports_soccer",
     "tech",
@@ -322,29 +348,84 @@ THEMES = [
 
 # Environment/location descriptors by theme
 ENVIRONMENTS = {
-    "nature": ["forest", "park", "beach", "mountain trail", "garden", "meadow", "riverside"],
-    "city": ["busy street", "rooftop", "coffee shop", "subway station", "plaza", "alley"],
+    "nature": [
+        "forest",
+        "park",
+        "beach",
+        "mountain trail",
+        "garden",
+        "meadow",
+        "riverside",
+    ],
+    "city": [
+        "busy street",
+        "rooftop",
+        "coffee shop",
+        "subway station",
+        "plaza",
+        "alley",
+    ],
     "sports_baseball": ["baseball diamond", "stadium", "batting cage", "dugout"],
     "sports_soccer": ["soccer field", "goal area", "sideline", "locker room"],
     "tech": ["office", "server room", "startup garage", "hackathon", "computer lab"],
     "space": ["spaceship", "alien planet", "space station", "moon base", "asteroid"],
-    "narrative": ["living room", "restaurant", "classroom", "hospital", "wedding venue"],
+    "narrative": [
+        "living room",
+        "restaurant",
+        "classroom",
+        "hospital",
+        "wedding venue",
+    ],
 }
 
 # Action categories for prompt generation
 ACTION_CATEGORIES = {
-    "social": [ActionType.WAVE, ActionType.TALK, ActionType.POINT, ActionType.CLAP,
-               ActionType.HANDSHAKE, ActionType.HUG, ActionType.HIGH_FIVE],
+    "social": [
+        ActionType.WAVE,
+        ActionType.TALK,
+        ActionType.POINT,
+        ActionType.CLAP,
+        ActionType.HANDSHAKE,
+        ActionType.HUG,
+        ActionType.HIGH_FIVE,
+    ],
     "movement": [ActionType.WALK, ActionType.RUN, ActionType.SPRINT, ActionType.JUMP],
-    "combat": [ActionType.FIGHT, ActionType.PUNCH, ActionType.KICK, ActionType.DODGE,
-               ActionType.FIGHT_STANCE],
-    "emotional": [ActionType.CELEBRATE, ActionType.DANCE, ActionType.CRY, ActionType.LAUGH],
-    "sports": [ActionType.BATTING, ActionType.PITCHING, ActionType.CATCHING,
-               ActionType.KICKING, ActionType.DRIBBLING, ActionType.SHOOTING],
-    "exploration": [ActionType.LOOKING_AROUND, ActionType.CLIMBING, ActionType.CRAWLING,
-                    ActionType.SWIMMING, ActionType.FLYING],
-    "daily": [ActionType.SIT, ActionType.STAND, ActionType.EATING, ActionType.DRINKING,
-              ActionType.READING, ActionType.TYPING],
+    "combat": [
+        ActionType.FIGHT,
+        ActionType.PUNCH,
+        ActionType.KICK,
+        ActionType.DODGE,
+        ActionType.FIGHT_STANCE,
+    ],
+    "emotional": [
+        ActionType.CELEBRATE,
+        ActionType.DANCE,
+        ActionType.CRY,
+        ActionType.LAUGH,
+    ],
+    "sports": [
+        ActionType.BATTING,
+        ActionType.PITCHING,
+        ActionType.CATCHING,
+        ActionType.KICKING,
+        ActionType.DRIBBLING,
+        ActionType.SHOOTING,
+    ],
+    "exploration": [
+        ActionType.LOOKING_AROUND,
+        ActionType.CLIMBING,
+        ActionType.CRAWLING,
+        ActionType.SWIMMING,
+        ActionType.FLYING,
+    ],
+    "daily": [
+        ActionType.SIT,
+        ActionType.STAND,
+        ActionType.EATING,
+        ActionType.DRINKING,
+        ActionType.READING,
+        ActionType.TYPING,
+    ],
 }
 
 # Narrative scenario templates (use {action_verb} for conjugated verbs)
@@ -363,55 +444,90 @@ SCENARIO_TEMPLATES = [
 
 # Interaction types for multi-actor scenes
 INTERACTIONS = [
-    "heated argument", "friendly conversation", "dance-off", "arm wrestling match",
-    "chess game", "cooking competition", "rescue mission", "surprise party",
-    "awkward first meeting", "emotional reunion", "training session", "job interview",
+    "heated argument",
+    "friendly conversation",
+    "dance-off",
+    "arm wrestling match",
+    "chess game",
+    "cooking competition",
+    "rescue mission",
+    "surprise party",
+    "awkward first meeting",
+    "emotional reunion",
+    "training session",
+    "job interview",
 ]
 
 # Story genres
 GENRES = [
-    "action", "comedy", "drama", "romance", "thriller", "sci-fi", "fantasy",
-    "sports", "slice-of-life", "adventure", "mystery", "heist",
+    "action",
+    "comedy",
+    "drama",
+    "romance",
+    "thriller",
+    "sci-fi",
+    "fantasy",
+    "sports",
+    "slice-of-life",
+    "adventure",
+    "mystery",
+    "heist",
 ]
 
 # Objectives for action scenes
 OBJECTIVES = [
-    "escape before time runs out", "find the hidden treasure", "save their friend",
-    "win the championship", "solve the mystery", "complete the mission",
-    "survive the night", "catch the thief", "deliver the package",
+    "escape before time runs out",
+    "find the hidden treasure",
+    "save their friend",
+    "win the championship",
+    "solve the mystery",
+    "complete the mission",
+    "survive the night",
+    "catch the thief",
+    "deliver the package",
 ]
 
 # Events/achievements
 EVENTS = [
-    "winning the game", "a successful presentation", "their graduation",
-    "the big reveal", "an unexpected visitor", "the final countdown",
+    "winning the game",
+    "a successful presentation",
+    "their graduation",
+    "the big reveal",
+    "an unexpected visitor",
+    "the final countdown",
 ]
 
 # Adverbs for variety
-ADVERBS = ["frantically", "gracefully", "cautiously", "enthusiastically", "mysteriously"]
+ADVERBS = [
+    "frantically",
+    "gracefully",
+    "cautiously",
+    "enthusiastically",
+    "mysteriously",
+]
 
 
 class DynamicPromptGenerator:
     """Generates diverse prompts for LLM scene generation."""
-    
+
     def __init__(self, cache_size: int = 1000):
         """
         Initialize the prompt generator.
-        
+
         Args:
             cache_size: Number of unique prompts to cache (reduces duplicates)
         """
         self.cache_size = cache_size
         self.generated_prompts: set[str] = set()
         self.prompt_cache: list[str] = []
-        
+
     def generate_prompt(self, theme: Optional[str] = None) -> str:
         """
         Generate a dynamic, contextual prompt.
-        
+
         Args:
             theme: Optional theme to constrain the prompt
-            
+
         Returns:
             A unique, descriptive prompt for LLM scene generation
         """
@@ -424,25 +540,27 @@ class DynamicPromptGenerator:
                     # Remove oldest entries when cache is full
                     self.generated_prompts.pop()
                 return prompt
-        
+
         # If we can't generate unique, return anyway
         return prompt
-    
+
     def _create_prompt(self, theme: Optional[str] = None) -> str:
         """Create a single prompt using templates and schema data."""
         if theme is None:
             theme = random.choice(THEMES)
-            
+
         # Choose a random strategy
-        strategy = random.choice([
-            self._template_based_prompt,
-            self._action_focused_prompt,
-            self._character_focused_prompt,
-            self._scenario_prompt,
-        ])
-        
+        strategy = random.choice(
+            [
+                self._template_based_prompt,
+                self._action_focused_prompt,
+                self._character_focused_prompt,
+                self._scenario_prompt,
+            ]
+        )
+
         return strategy(theme)
-    
+
     def _template_based_prompt(self, theme: str) -> str:
         """Generate prompt using scenario templates."""
         template = random.choice(SCENARIO_TEMPLATES)
@@ -455,7 +573,12 @@ class DynamicPromptGenerator:
         action_verb = self._action_to_verb(action)
 
         # Get actor types
-        actor_types = [ActorType.HUMAN, ActorType.ROBOT, ActorType.ALIEN, ActorType.ANIMAL]
+        actor_types = [
+            ActorType.HUMAN,
+            ActorType.ROBOT,
+            ActorType.ALIEN,
+            ActorType.ANIMAL,
+        ]
         actor = random.choice(actor_types).value
         actor2 = random.choice(actor_types).value
 
@@ -473,12 +596,16 @@ class DynamicPromptGenerator:
             action_verb=action_verb,
             action_ing=action_ing,
             environment=environment,
-            something=random.choice(["a hidden door", "an old map", "a strange device", "a secret message"]),
+            something=random.choice(
+                ["a hidden door", "an old map", "a strange device", "a secret message"]
+            ),
             interaction=random.choice(INTERACTIONS),
             genre=random.choice(GENRES),
             objective=random.choice(OBJECTIVES),
             event=random.choice(EVENTS),
-            competition=random.choice(["dance battle", "race", "cooking contest", "talent show"]),
+            competition=random.choice(
+                ["dance battle", "race", "cooking contest", "talent show"]
+            ),
             achievement=random.choice(EVENTS),
             adverb=random.choice(ADVERBS),
         )
@@ -534,13 +661,18 @@ class DynamicPromptGenerator:
             ActionType.FIGHT_STANCE: "taking a fighting stance",
         }
         return action_ing_forms.get(action, action.value.replace("_", " ") + "ing")
-    
+
     def _action_focused_prompt(self, theme: str) -> str:
         """Generate prompt focused on specific actions."""
         # Pick 2-3 actions for a sequence
         num_actions = random.randint(2, 3)
-        categories = random.sample(list(ACTION_CATEGORIES.keys()), min(num_actions, len(ACTION_CATEGORIES)))
-        actions = [self._action_to_verb(random.choice(ACTION_CATEGORIES[cat])) for cat in categories]
+        categories = random.sample(
+            list(ACTION_CATEGORIES.keys()), min(num_actions, len(ACTION_CATEGORIES))
+        )
+        actions = [
+            self._action_to_verb(random.choice(ACTION_CATEGORIES[cat]))
+            for cat in categories
+        ]
 
         environment = random.choice(ENVIRONMENTS.get(theme, ENVIRONMENTS["narrative"]))
         actor = random.choice([ActorType.HUMAN, ActorType.ROBOT, ActorType.ALIEN]).value
@@ -601,16 +733,16 @@ class DynamicPromptGenerator:
             ActionType.FIGHT_STANCE: "takes a fighting stance",
         }
         return action_verbs.get(action, action.value.replace("_", " "))
-    
+
     def _character_focused_prompt(self, theme: str) -> str:
         """Generate prompt focused on character interactions."""
         actors = [ActorType.HUMAN, ActorType.ROBOT, ActorType.ALIEN, ActorType.ANIMAL]
         actor1 = random.choice(actors).value
         actor2 = random.choice(actors).value
-        
+
         environment = random.choice(ENVIRONMENTS.get(theme, ENVIRONMENTS["narrative"]))
         interaction = random.choice(INTERACTIONS)
-        
+
         templates = [
             f"A {actor1} and a {actor2} engage in {interaction} at the {environment}",
             f"When a {actor1} meets a {actor2} at the {environment}, they {random.choice(['fight', 'dance', 'talk', 'compete'])}",
@@ -619,16 +751,16 @@ class DynamicPromptGenerator:
             f"A {actor1} challenges a {actor2} to a duel at the {environment}",
         ]
         return random.choice(templates)
-    
+
     def _scenario_prompt(self, theme: str) -> str:
         """Generate a complete scenario prompt."""
         genre = random.choice(GENRES)
         environment = random.choice(ENVIRONMENTS.get(theme, ENVIRONMENTS["narrative"]))
         objective = random.choice(OBJECTIVES)
-        
+
         num_actors = random.choice([2, 3, 4])
         actor = random.choice([ActorType.HUMAN, ActorType.ROBOT, ActorType.ALIEN]).value
-        
+
         templates = [
             f"A {genre} scene: {num_actors} {actor}s must {objective} in a {environment}",
             f"An intense {genre} moment where {num_actors} {actor}s face their greatest challenge at the {environment}",
@@ -636,7 +768,7 @@ class DynamicPromptGenerator:
             f"The climax of a {genre} tale: {num_actors} {actor}s finally {objective}",
         ]
         return random.choice(templates)
-    
+
     def get_stats(self) -> dict:
         """Return statistics about prompt generation."""
         return {
@@ -647,6 +779,7 @@ class DynamicPromptGenerator:
 
 # Convenience function for simple usage
 _default_generator = None
+
 
 def generate_dynamic_prompt(theme: Optional[str] = None) -> str:
     """Generate a dynamic prompt using the default generator."""
@@ -674,18 +807,22 @@ class ScenePromptGenerator:
         if self._client is None:
             try:
                 from openai import OpenAI
+
                 api_key = os.getenv("GROK_API_KEY")
                 if api_key:
                     self._client = OpenAI(
-                        api_key=api_key,
-                        base_url="https://api.x.ai/v1"
+                        api_key=api_key, base_url="https://api.x.ai/v1"
                     )
                 else:
                     if self.verbose:
-                        print("[ScenePromptGenerator] No GROK_API_KEY, using template fallback")
+                        print(
+                            "[ScenePromptGenerator] No GROK_API_KEY, using template fallback"
+                        )
             except ImportError:
                 if self.verbose:
-                    print("[ScenePromptGenerator] OpenAI not installed, using template fallback")
+                    print(
+                        "[ScenePromptGenerator] OpenAI not installed, using template fallback"
+                    )
         return self._client
 
     def extract_scene_metadata(self, scene: "Scene") -> dict:
@@ -710,10 +847,16 @@ class ScenePromptGenerator:
             action_timing = extract_action_timing(actor.actions, scene.duration)
 
             # Get emotional state from facial expression
-            emotional_state = actor.facial_expression.value if actor.facial_expression else "neutral"
+            emotional_state = (
+                actor.facial_expression.value if actor.facial_expression else "neutral"
+            )
 
             # Get emotional adverb for this actor
-            expr = actor.facial_expression if actor.facial_expression else FacialExpression.NEUTRAL
+            expr = (
+                actor.facial_expression
+                if actor.facial_expression
+                else FacialExpression.NEUTRAL
+            )
             emotional_adverb = random.choice(EMOTION_ADVERBS.get(expr, ["calmly"]))
             emotional_adjective = random.choice(EMOTION_ADJECTIVES.get(expr, ["calm"]))
 
@@ -725,17 +868,19 @@ class ScenePromptGenerator:
                     "y": actor.initial_position.y,
                 }
 
-            actors_info.append({
-                "type": actor.actor_type.value,
-                "color": actor.color,
-                "actions": actions[:5],  # Limit to 5 main actions
-                "action_timing": action_timing[:5],  # Detailed timing info
-                "team": actor.team,
-                "emotional_state": emotional_state,
-                "emotional_adverb": emotional_adverb,
-                "emotional_adjective": emotional_adjective,
-                "position": position,
-            })
+            actors_info.append(
+                {
+                    "type": actor.actor_type.value,
+                    "color": actor.color,
+                    "actions": actions[:5],  # Limit to 5 main actions
+                    "action_timing": action_timing[:5],  # Detailed timing info
+                    "team": actor.team,
+                    "emotional_state": emotional_state,
+                    "emotional_adverb": emotional_adverb,
+                    "emotional_adjective": emotional_adjective,
+                    "position": position,
+                }
+            )
 
         objects_info = [
             {"type": obj.type.value, "color": obj.color}
@@ -786,11 +931,13 @@ class ScenePromptGenerator:
                     end_time = scene.duration
                 duration = end_time - start_time
 
-                raw_actions.append({
-                    "action": action_type.value.replace("_", " "),
-                    "start_time": round(start_time, 1),
-                    "duration_seconds": round(duration, 1),
-                })
+                raw_actions.append(
+                    {
+                        "action": action_type.value.replace("_", " "),
+                        "start_time": round(start_time, 1),
+                        "duration_seconds": round(duration, 1),
+                    }
+                )
 
             # Extract raw position (just coordinates)
             raw_position = None
@@ -800,24 +947,26 @@ class ScenePromptGenerator:
                     "y": round(actor.initial_position.y, 2),
                 }
 
-            actors_info.append({
-                "type": actor.actor_type.value,
-                "color": actor.color,
-                "team": actor.team,
-                # RAW emotional state - NOT pre-mapped to adverbs
-                "emotional_state": (
-                    actor.facial_expression.value
-                    if actor.facial_expression else "neutral"
-                ),
-                # RAW action timing - NOT pre-mapped to phrases
-                "actions": raw_actions[:5],
-                # RAW position - NOT pre-mapped to spatial relationships
-                "position": raw_position,
-            })
+            actors_info.append(
+                {
+                    "type": actor.actor_type.value,
+                    "color": actor.color,
+                    "team": actor.team,
+                    # RAW emotional state - NOT pre-mapped to adverbs
+                    "emotional_state": (
+                        actor.facial_expression.value
+                        if actor.facial_expression
+                        else "neutral"
+                    ),
+                    # RAW action timing - NOT pre-mapped to phrases
+                    "actions": raw_actions[:5],
+                    # RAW position - NOT pre-mapped to spatial relationships
+                    "position": raw_position,
+                }
+            )
 
         objects_info = [
-            {"type": obj.type.value, "color": obj.color}
-            for obj in scene.objects[:5]
+            {"type": obj.type.value, "color": obj.color} for obj in scene.objects[:5]
         ]
 
         return {
@@ -830,10 +979,7 @@ class ScenePromptGenerator:
         }
 
     def generate_prompt_from_scene(
-        self,
-        scene: "Scene",
-        style: str = None,
-        use_synonyms: bool = True
+        self, scene: "Scene", style: str = None, use_synonyms: bool = True
     ) -> str:
         """
         Generate a natural language prompt that describes the scene.
@@ -882,10 +1028,7 @@ class ScenePromptGenerator:
         return prompt
 
     def generate_prompts_from_scene(
-        self,
-        scene: "Scene",
-        num_prompts: int = 3,
-        use_synonyms: bool = True
+        self, scene: "Scene", num_prompts: int = 3, use_synonyms: bool = True
     ) -> list:
         """
         Generate multiple diverse prompts for a single scene.
@@ -1013,9 +1156,7 @@ Write a short, clear sentence describing the main action.
 EXAMPLE: "A red player kicks the ball toward a blue defender."
 BAD: "In the magnificent stadium under the bright afternoon sun..." (too wordy)"""
 
-    def _generate_with_grok(
-        self, scene: "Scene", client, style: str = None
-    ) -> str:
+    def _generate_with_grok(self, scene: "Scene", client, style: str = None) -> str:
         """
         Use Grok to generate a natural language scene description.
 
@@ -1030,13 +1171,15 @@ BAD: "In the magnificent stadium under the bright afternoon sun..." (too wordy)"
         raw_metadata = self.extract_raw_scene_metadata(scene)
 
         system_prompt = self._get_style_system_prompt(style)
-        user_prompt = f"Generate a motion caption for this scene:\n{json.dumps(raw_metadata)}"
+        user_prompt = (
+            f"Generate a motion caption for this scene:\n{json.dumps(raw_metadata)}"
+        )
 
         response = client.chat.completions.create(
             model="grok-4-1-fast",
             messages=[
                 {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt}
+                {"role": "user", "content": user_prompt},
             ],
             max_tokens=120,
             temperature=0.85,
@@ -1053,10 +1196,7 @@ BAD: "In the magnificent stadium under the bright afternoon sun..." (too wordy)"
         return result
 
     def _generate_from_template(
-        self,
-        metadata: dict,
-        style: str = None,
-        use_synonyms: bool = True
+        self, metadata: dict, style: str = None, use_synonyms: bool = True
     ) -> str:
         """
         Fallback: generate prompt from templates when API unavailable.
@@ -1098,8 +1238,12 @@ BAD: "In the magnificent stadium under the bright afternoon sun..." (too wordy)"
             )
         else:  # DESCRIPTIVE (default)
             return self._generate_descriptive_template(
-                actors, env, object_phrase, has_teams, use_synonyms,
-                spatial_relationships
+                actors,
+                env,
+                object_phrase,
+                has_teams,
+                use_synonyms,
+                spatial_relationships,
             )
 
     def _generate_simple_template(
@@ -1146,7 +1290,9 @@ BAD: "In the magnificent stadium under the bright afternoon sun..." (too wordy)"
             for action in actions[:2]:
                 verb_parts.append(get_verb_synonym(action, use_synonyms))
 
-            action_text = " and ".join(verb_parts) if len(verb_parts) > 1 else verb_parts[0]
+            action_text = (
+                " and ".join(verb_parts) if len(verb_parts) > 1 else verb_parts[0]
+            )
 
             if i == 0:
                 parts.append(f"A {actor_desc} {action_text}")
@@ -1159,8 +1305,12 @@ BAD: "In the magnificent stadium under the bright afternoon sun..." (too wordy)"
         return result + "."
 
     def _generate_narrative_template(
-        self, actors: list, env: str, object_phrase: str, use_synonyms: bool,
-        spatial_relationships: list = None
+        self,
+        actors: list,
+        env: str,
+        object_phrase: str,
+        use_synonyms: bool,
+        spatial_relationships: list = None,
     ) -> str:
         """Generate a story-like narrative prompt with spatial context."""
         if not actors:
@@ -1210,9 +1360,13 @@ BAD: "In the magnificent stadium under the bright afternoon sun..." (too wordy)"
             return f"In the {env}, a {actor_desc} {verb}{object_phrase}."
 
     def _generate_descriptive_template(
-        self, actors: list, env: str, object_phrase: str,
-        has_teams: bool, use_synonyms: bool,
-        spatial_relationships: list = None
+        self,
+        actors: list,
+        env: str,
+        object_phrase: str,
+        has_teams: bool,
+        use_synonyms: bool,
+        spatial_relationships: list = None,
     ) -> str:
         """Generate a richly descriptive prompt with emotions, timing, and spatial context."""
         descriptions = []
@@ -1279,8 +1433,11 @@ BAD: "In the magnificent stadium under the bright afternoon sun..." (too wordy)"
             return f"{base} in a {env}."
 
     def _build_action_text_with_timing(
-        self, actions: list, action_timing: list, emotional_adverb: str,
-        use_synonyms: bool = True
+        self,
+        actions: list,
+        action_timing: list,
+        emotional_adverb: str,
+        use_synonyms: bool = True,
     ) -> str:
         """Build action description with temporal phrases, emotional adverbs, and synonyms."""
         if not actions:
@@ -1290,7 +1447,9 @@ BAD: "In the magnificent stadium under the bright afternoon sun..." (too wordy)"
         if action_timing and len(action_timing) >= len(actions):
             parts = []
             for i, timing in enumerate(action_timing[:3]):  # Max 3 actions
-                action = timing.get("action", actions[i] if i < len(actions) else "stand")
+                action = timing.get(
+                    "action", actions[i] if i < len(actions) else "stand"
+                )
                 duration_phrase = timing.get("duration_phrase", "")
                 timing_phrase = timing.get("timing_phrase", "")
 
@@ -1323,20 +1482,44 @@ BAD: "In the magnificent stadium under the bright afternoon sun..." (too wordy)"
         else:
             # Fallback to simple action list
             if len(actions) == 1:
-                verb = get_verb_synonym(actions[0], use_synonyms) if use_synonyms else self._action_to_verb_template(actions[0])
+                verb = (
+                    get_verb_synonym(actions[0], use_synonyms)
+                    if use_synonyms
+                    else self._action_to_verb_template(actions[0])
+                )
                 if emotional_adverb and emotional_adverb not in ["calmly"]:
                     return f"{emotional_adverb} {verb}"
                 return verb
             elif len(actions) == 2:
-                v1 = get_verb_synonym(actions[0], use_synonyms) if use_synonyms else self._action_to_verb_template(actions[0])
-                v2 = get_verb_synonym(actions[1], use_synonyms) if use_synonyms else self._action_to_verb_template(actions[1])
+                v1 = (
+                    get_verb_synonym(actions[0], use_synonyms)
+                    if use_synonyms
+                    else self._action_to_verb_template(actions[0])
+                )
+                v2 = (
+                    get_verb_synonym(actions[1], use_synonyms)
+                    if use_synonyms
+                    else self._action_to_verb_template(actions[1])
+                )
                 if emotional_adverb and emotional_adverb not in ["calmly"]:
                     return f"{emotional_adverb} {v1} then {v2}"
                 return f"{v1} then {v2}"
             else:
-                v1 = get_verb_synonym(actions[0], use_synonyms) if use_synonyms else self._action_to_verb_template(actions[0])
-                v2 = get_verb_synonym(actions[1], use_synonyms) if use_synonyms else self._action_to_verb_template(actions[1])
-                v3 = get_verb_synonym(actions[2], use_synonyms) if use_synonyms else self._action_to_verb_template(actions[2])
+                v1 = (
+                    get_verb_synonym(actions[0], use_synonyms)
+                    if use_synonyms
+                    else self._action_to_verb_template(actions[0])
+                )
+                v2 = (
+                    get_verb_synonym(actions[1], use_synonyms)
+                    if use_synonyms
+                    else self._action_to_verb_template(actions[1])
+                )
+                v3 = (
+                    get_verb_synonym(actions[2], use_synonyms)
+                    if use_synonyms
+                    else self._action_to_verb_template(actions[2])
+                )
                 return f"{v1}, {v2}, and {v3}"
 
     def _action_to_verb_template(self, action: str) -> str:
@@ -1394,12 +1577,25 @@ BAD: "In the magnificent stadium under the bright afternoon sun..." (too wordy)"
 
         # Filter to interesting objects (sports equipment, etc.)
         interesting_types = {
-            "baseball", "basketball", "soccer_ball", "ball", "bat", "glove",
-            "laptop", "phone", "computer", "food", "plate", "cup",
-            "spaceship", "ufo",
+            "baseball",
+            "basketball",
+            "soccer_ball",
+            "ball",
+            "bat",
+            "glove",
+            "laptop",
+            "phone",
+            "computer",
+            "food",
+            "plate",
+            "cup",
+            "spaceship",
+            "ufo",
         }
 
-        interesting = [obj for obj in objects if obj.get("type", "") in interesting_types]
+        interesting = [
+            obj for obj in objects if obj.get("type", "") in interesting_types
+        ]
 
         if not interesting:
             return ""
@@ -1427,7 +1623,11 @@ BAD: "In the magnificent stadium under the bright afternoon sun..." (too wordy)"
             return random.choice(["city street", "urban area", "plaza"])
         if "tree" in object_types or "rock" in object_types:
             return random.choice(["forest", "park", "outdoor area"])
-        if "spaceship" in object_types or "planet" in object_types or "ufo" in object_types:
+        if (
+            "spaceship" in object_types
+            or "planet" in object_types
+            or "ufo" in object_types
+        ):
             return random.choice(["space", "alien planet", "space station"])
 
         # Fall back to theme-based environment with more comprehensive mapping

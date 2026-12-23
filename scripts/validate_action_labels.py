@@ -53,10 +53,12 @@ def analyze_dataset(path: str) -> dict[str, Any]:
 
         # Track unknown samples for debugging
         if action == "unknown" and len(unknown_samples) < 10:
-            unknown_samples.append({
-                "source": source,
-                "description": str(sample.get("description", ""))[:100],
-            })
+            unknown_samples.append(
+                {
+                    "source": source,
+                    "description": str(sample.get("description", ""))[:100],
+                }
+            )
 
     unknown_count = action_counts.get("unknown", 0)
     unknown_pct = (unknown_count / total * 100) if total > 0 else 0
@@ -110,7 +112,9 @@ def print_analysis(result: dict[str, Any]) -> None:
 def main():
     parser = argparse.ArgumentParser(description="Validate action label distribution")
     parser.add_argument("paths", nargs="+", help="Dataset .pt files to analyze")
-    parser.add_argument("--compare", action="store_true", help="Compare multiple datasets")
+    parser.add_argument(
+        "--compare", action="store_true", help="Compare multiple datasets"
+    )
     args = parser.parse_args()
 
     results = []
@@ -128,9 +132,10 @@ def main():
         print(f"{'='*60}")
         for r in results:
             name = Path(r["path"]).stem
-            print(f"  {name:30s}: {r['unknown_pct']:5.1f}% unknown ({r['total']:,} samples)")
+            print(
+                f"  {name:30s}: {r['unknown_pct']:5.1f}% unknown ({r['total']:,} samples)"
+            )
 
 
 if __name__ == "__main__":
     main()
-

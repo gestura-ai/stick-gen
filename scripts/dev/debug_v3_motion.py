@@ -8,7 +8,6 @@ from typing import Any
 import numpy as np
 import torch
 
-
 # Add project root to path so local imports work when running as a script.
 sys.path.append(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -68,7 +67,9 @@ def _load_v3_motion_generic(path: Path) -> np.ndarray:
         if arr.ndim == 3 and arr.shape[2] == 48:
             # [T, A, 48] -> first actor
             return arr[:, 0, :].astype(np.float32, copy=False)
-        raise ValueError(f"Unsupported .npy motion shape {arr.shape}, expected [T, 48] or [T, A, 48]")
+        raise ValueError(
+            f"Unsupported .npy motion shape {arr.shape}, expected [T, 48] or [T, A, 48]"
+        )
 
     if suffix in {".pt", ".pth"}:
         obj = torch.load(path, map_location="cpu")
@@ -86,7 +87,9 @@ def _load_v3_motion_generic(path: Path) -> np.ndarray:
                 tensor = maybe_motion
 
         if tensor is None:
-            raise ValueError(".pt/.pth file does not contain a recognisable 'motion' tensor")
+            raise ValueError(
+                ".pt/.pth file does not contain a recognisable 'motion' tensor"
+            )
 
         if tensor.dim() == 2 and tensor.shape[1] == 48:
             arr = tensor.detach().cpu().numpy().astype(np.float32, copy=False)
@@ -152,10 +155,14 @@ def _print_summary(motion: np.ndarray) -> None:
     motion_t = torch.from_numpy(motion)
 
     skel_ok, skel_score, skel_reason = validator.check_skeleton_consistency(motion_t)
-    print(f"- Skeleton consistency: ok={skel_ok} score={skel_score:.3f} reason='{skel_reason}'")
+    print(
+        f"- Skeleton consistency: ok={skel_ok} score={skel_score:.3f} reason='{skel_reason}'"
+    )
 
     angles_ok, angles_score, angles_reason = validator.check_joint_angles_v3(motion_t)
-    print(f"- Joint angles:        ok={angles_ok} score={angles_score:.3f} reason='{angles_reason}'")
+    print(
+        f"- Joint angles:        ok={angles_ok} score={angles_score:.3f} reason='{angles_reason}'"
+    )
 
 
 def _interactive_view(motion: np.ndarray) -> None:
@@ -189,7 +196,11 @@ def _interactive_view(motion: np.ndarray) -> None:
         ax.clear()
         ax.set_title(f"v3 debug viewer – frame {idx+1}/{frames}")
         ax.set_aspect("equal")
-        pad = 0.1 * float(np.max(max_xy - min_xy)) if np.all(np.isfinite(max_xy - min_xy)) else 0.1
+        pad = (
+            0.1 * float(np.max(max_xy - min_xy))
+            if np.all(np.isfinite(max_xy - min_xy))
+            else 0.1
+        )
         ax.set_xlim(min_xy[0] - pad, max_xy[0] + pad)
         ax.set_ylim(min_xy[1] - pad, max_xy[1] + pad)
         ax.invert_yaxis()
@@ -228,7 +239,9 @@ def _interactive_view(motion: np.ndarray) -> None:
 
     fig.canvas.mpl_connect("key_press_event", _on_key)
     _draw(state["frame"])
-    print("Interactive viewer controls: 'n'/'right' = next frame, 'p'/'left' = prev frame")
+    print(
+        "Interactive viewer controls: 'n'/'right' = next frame, 'p'/'left' = prev frame"
+    )
     plt.show()
 
 
@@ -244,7 +257,9 @@ def main(argv: list[str] | None = None) -> None:
     safer to run in headless environments or automated jobs.
     """
 
-    parser = argparse.ArgumentParser(description="Interactive debugger for v3 [T,48] motion")
+    parser = argparse.ArgumentParser(
+        description="Interactive debugger for v3 [T,48] motion"
+    )
     parser.add_argument(
         "--input",
         type=str,

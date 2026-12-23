@@ -196,7 +196,9 @@ def main():
 
     # Upload
     print(f"\n⬆️  Uploading to {args.repo_id}...")
-    commit_message = args.commit_message or f"Upload dataset ({stats['total_samples']:,} samples)"
+    commit_message = (
+        args.commit_message or f"Upload dataset ({stats['total_samples']:,} samples)"
+    )
 
     try:
         api.upload_folder(

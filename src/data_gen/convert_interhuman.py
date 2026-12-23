@@ -12,14 +12,14 @@ from .metadata_extractors import build_enhanced_metadata, compute_interaction_me
 from .schema import ACTION_TO_IDX, ActionType
 from .validator import DataValidator
 
-
-
 # Import centralized paths config
 try:
     from ..config.paths import get_path
+
     DEFAULT_OUTPUT_PATH = str(get_path("interhuman_canonical"))
 except ImportError:
     DEFAULT_OUTPUT_PATH = "data/motions_processed/interhuman/canonical.pt"
+
 
 def _person_dict_to_motion(
     person: dict[str, Any], converter: AMASSConverter

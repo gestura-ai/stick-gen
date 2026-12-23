@@ -1,8 +1,7 @@
-
-
 # Import centralized paths config
 try:
     from ..config.paths import get_path
+
     DEFAULT_OUTPUT_PATH = str(get_path("beat_canonical"))
 except ImportError:
     DEFAULT_OUTPUT_PATH = "data/motions_processed/beat/canonical.pt"
