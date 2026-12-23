@@ -9,7 +9,7 @@
 #   - Set environment variables: MODEL_VARIANT, HF_TOKEN, AUTO_PUSH, AUTO_CLEANUP
 #   - The container will automatically start training when it boots
 
-FROM pytorch/pytorch:2.2.1-cuda12.1-cudnn8-runtime
+FROM pytorch/pytorch:2.7.1-cuda12.6-cudnn9-runtime
 
 LABEL maintainer="Gestura AI <dev@gestura.ai>"
 LABEL description="Stick-Gen: Text-to-Animation Transformer Model"

@@ -555,7 +555,7 @@ ghcr.io/gestura-ai/stick-gen:latest
 
 ### What's in the Docker Image
 
-- **Base**: `pytorch/pytorch:2.2.1-cuda12.1-cudnn8-runtime`
+- **Base**: `pytorch/pytorch:2.7.1-cuda12.6-cudnn9-runtime`
 - **Python dependencies**: All requirements pre-installed (no `pip install` needed)
 - **Code**: Baked in at `/workspace` (no `git clone` needed)
 - **Text embedder**: BAAI/bge-large-en-v1.5 pre-downloaded for fast startup
