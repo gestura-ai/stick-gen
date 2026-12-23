@@ -380,6 +380,27 @@ def augment_motion_sequence(motion_tensor: torch.Tensor, augmentation_type: str 
     return motion_tensor
 
 
+def resolve_llm_setting(llm_config: dict, use_llm_override: Optional[bool]) -> bool:
+    """
+    Decide whether to use a real LLM.
+
+    Priority (highest to lowest): the override (CLI --use-llm flag), environment
+    variables, then ``use_mock`` in the config's ``data_generation.llm`` section.
+    """
+    if use_llm_override is not None:
+        return use_llm_override
+
+    def env_on(name: str) -> bool:
+        return os.getenv(name, "").lower() in ("true", "1", "yes")
+
+    if env_on("DISABLE_MOCK_LLM") or env_on("USE_REAL_LLM"):
+        return True
+    # A GROK_API_KEY turns the real LLM on unless FORCE_MOCK_LLM is set
+    if os.getenv("GROK_API_KEY") and not env_on("FORCE_MOCK_LLM"):
+        return True
+    return not llm_config.get("use_mock", True)
+
+
 class MotionConditionedSampleGenerator:
     """
     Generate synthetic samples by augmenting real motion data.
@@ -468,25 +489,7 @@ class MotionConditionedSampleGenerator:
         gen_config = config.get("data_generation", {})
         llm_config = gen_config.get("llm", {})
 
-        # Start with config file setting (inverted: use_mock=true means NO LLM)
-        use_mock_llm = llm_config.get("use_mock", True)
-
-        # Apply environment variable overrides (same logic as generate_dataset)
-        if os.getenv("DISABLE_MOCK_LLM", "").lower() in ("true", "1", "yes"):
-            use_mock_llm = False
-        if os.getenv("USE_REAL_LLM", "").lower() in ("true", "1", "yes"):
-            use_mock_llm = False
-        # If GROK_API_KEY is set, automatically use real LLM
-        if os.getenv("GROK_API_KEY") and os.getenv("FORCE_MOCK_LLM", "").lower() not in (
-            "true", "1", "yes"
-        ):
-            use_mock_llm = False
-
-        # Apply CLI override (highest priority)
-        if use_llm_override is not None:
-            use_llm = use_llm_override
-        else:
-            use_llm = not use_mock_llm  # Invert: use_mock=False means use_llm=True
+        use_llm = resolve_llm_setting(llm_config, use_llm_override)
 
         if self.verbose:
             source = "CLI override" if use_llm_override is not None else (
@@ -1983,7 +1986,7 @@ async def generate_dataset_async(
 
         sample_gen = AsyncSampleGenerator(
             config_path=config_path,
-            use_llm=use_llm,
+            use_llm=resolve_llm_setting(gen_config.get("llm", {}), use_llm_override),
             llm_ratio=llm_ratio,
             max_actors=max_actors,
             target_frames=target_frames,

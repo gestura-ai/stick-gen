@@ -55,7 +55,6 @@ def _export_actor_motion_to_file(
 
     action_tensor = sample.get("actions")
     action_names = None
-    import torch
     if action_tensor is not None:
         # Ensure it's a tensor to access .dim()
         if not torch.is_tensor(action_tensor):
